@@ -14,13 +14,14 @@ import PageHero from "@/components/PageHero";
 import { Button, Kicker } from "@/components/ui";
 import { Reveal, RevealItem, Stagger } from "@/components/motion";
 import { ChatScreen, CodeScreen, CommunitiesScreen, FeedScreen, Phone, WalletScreen } from "@/components/app/Phone";
-import { access, consoleTools, coordinators, dues, features, ladder, safeguards, split, tiers } from "@/lib/platform";
-import { site } from "@/lib/site";
+import { access, dues, features, ladder, safeguards, split, tiers } from "@/lib/platform";
+import StoreBadges from "@/components/StoreBadges";
+import Link from "next/link";
 
 export const metadata = {
   title: "The Valiant App",
   description:
-    "The Valiant App: one identity registered with your NIN, placed at your polling unit. A feed, communities, messages and calls, a Naira wallet and monthly dues, in one accountable place.",
+    "Download the Valiant App for iPhone and Android: your polling unit, ward, LGA and state communities, messages and calls, a Naira wallet, monthly dues and your member card. Registered on the website? Sign in with the same phone number.",
 };
 
 const icons = { Newspaper, UsersRound, MessagesSquare, WalletCards, IdCard, Megaphone, Fingerprint, ShieldCheck, CalendarCheck, PhoneOff };
@@ -52,12 +53,16 @@ export default function AppPage() {
           </div>
         }
       >
-        <Button href={site.links.appRegister} external size="lg">
-          Create your account
-        </Button>
-        <Button href={site.links.appLogin} external variant="ghost" size="lg">
-          Sign in
-        </Button>
+        <div id="download" className="scroll-mt-32">
+          <StoreBadges tone="light" />
+          <p className="mt-5 text-white/60">
+            Not a member yet?{" "}
+            <Link href="/join" className="font-bold text-ember underline decoration-ember/40 underline-offset-4 hover:decoration-ember">
+              Register on the website
+            </Link>{" "}
+            and sign in to the app with the same phone number.
+          </p>
+        </div>
       </PageHero>
 
       {/* Getting in. */}
@@ -66,7 +71,7 @@ export default function AppPage() {
           <Reveal className="max-w-3xl">
             <Kicker tone="rust">Getting in</Kicker>
             <h2 className="display mt-6 text-[clamp(2.22rem,5.18vw,4.44rem)]">
-              No password to remember. <span className="text-rust">Until you want one.</span>
+              Three steps. <span className="text-rust">A few minutes.</span>
             </h2>
           </Reveal>
           <Stagger as="ol" className="mt-14 grid gap-6 md:grid-cols-3" gap={0.1}>
@@ -275,7 +280,7 @@ export default function AppPage() {
         </div>
       </section>
 
-      {/* Safety, and what leaders see. */}
+      {/* Safety, and one register for the website and the app. */}
       <section className="bg-cream py-24 sm:py-32">
         <div className="container-x grid gap-14 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-7">
@@ -300,23 +305,21 @@ export default function AppPage() {
           </div>
 
           <Reveal delay={0.1} className="self-start rounded-[2.5rem] bg-ink p-8 text-white sm:p-10 lg:col-span-5">
-            <p className="eyebrow text-ember">For coordinators</p>
+            <p className="eyebrow text-ember">One register</p>
             <h3 className="display mt-5 text-[clamp(1.8rem,3vw,2.5rem)]">
-              Lead your area, <span className="text-ember">and only yours.</span>
+              Join once. <span className="text-ember">Use it everywhere.</span>
             </h3>
             <p className="mt-4 leading-relaxed text-white/65">
-              Leaders sign in the same way as members and land in a console scoped to their own jurisdiction.
+              The website and the app share one membership register. Register here and you are already a member in the app; register in the
+              app and the Movement's coordinators see you here.
             </p>
-            <ul className="mt-8 grid grid-cols-2 gap-3">
-              {coordinators.map((c) => (
-                <li key={c.role} className="rounded-2xl bg-white/[0.05] p-4 ring-1 ring-white/10">
-                  <span className="block text-sm font-extrabold">{c.role}</span>
-                  <span className="mt-1 block text-xs text-white/55">{c.scope}</span>
-                </li>
-              ))}
-            </ul>
             <ul className="mt-8 space-y-3 border-t border-white/10 pt-8 text-[15px] text-white/75">
-              {consoleTools.map((t) => (
+              {[
+                "One phone number and one NIN, one member: nobody can register twice",
+                "Your reference number is the same on the website and in the app",
+                "Coordinators verify you once, and the app shows it",
+                "Delete your account in the app at any time",
+              ].map((t) => (
                 <li key={t} className="flex gap-3">
                   <span className="mt-2 size-1.5 shrink-0 rounded-full bg-ember" />
                   {t}
@@ -337,15 +340,13 @@ export default function AppPage() {
                   Your place <span className="text-maroon">is waiting.</span>
                 </h2>
                 <p className="mt-5 max-w-xl text-lg text-ink/80">
-                  Registration takes a few minutes: your NIN, your email or phone number, and your home address.
+                  Download the Valiant App, or register on the website first: your name or NIN, your phone number and your home address.
                 </p>
               </div>
-              <div className="flex flex-wrap gap-3">
-                <Button href={site.links.appRegister} external variant="ink" size="lg">
-                  Create your account
-                </Button>
-                <Button href={site.links.appLogin} external variant="light" size="lg">
-                  Sign in
+              <div className="flex flex-col gap-4">
+                <StoreBadges tone="dark" note={false} />
+                <Button href="/join" variant="ink" size="lg" className="self-start">
+                  Register on the website
                 </Button>
               </div>
             </div>

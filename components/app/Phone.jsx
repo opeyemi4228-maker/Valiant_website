@@ -328,8 +328,8 @@ export function ChatScreen() {
 }
 
 /**
- * Signing in: members use the email or phone number they registered with and
- * confirm a one-time code, until they choose to set a password.
+ * Signing in: members use the phone number they registered with (on the
+ * website or in the app) and confirm a one-time code sent by SMS.
  */
 export function CodeScreen() {
   const digits = ["4", "8", "1", "", "", ""];

@@ -1,17 +1,19 @@
 import JoinRegistration from "@/components/JoinRegistration";
 import PageHero from "@/components/PageHero";
 import { WhatsappIcon } from "@/components/ui";
+import StoreBadges from "@/components/StoreBadges";
 import { site } from "@/lib/site";
 
 export const metadata = {
   title: "Join Us",
   description:
-    "Register as a member of the Valiant Movement, in full or in under a minute with your NIN. Choose your ward and polling unit and join Nigerians building a new nation with courage, character and service.",
+    "Join the Valiant Movement on one screen, with your details or your NIN, and choose your ward and polling unit. Then download the Valiant App and sign in with the same phone number.",
 };
 
 const journey = [
-  { title: "Register", body: "In full, or in under a minute with your NIN." },
-  { title: "Orientation", body: "Your chapter introduces you to our vision, values and structure." },
+  { title: "Join", body: "One screen, with your details or your NIN." },
+  { title: "Get the app", body: "Download the Valiant App and sign in with the same phone number. Your communities and member card are waiting." },
+  { title: "Orientation", body: "Your chapter calls and introduces you to our vision, values and structure." },
   { title: "Induction", body: "Take the Valiant Pledge and begin to serve." },
 ];
 
@@ -51,7 +53,13 @@ export default function JoinPage() {
                 ))}
               </ol>
 
-              <div className="mt-10 rounded-3xl bg-sand p-6">
+              <div className="mt-10 rounded-3xl bg-ink p-6 text-white">
+                <p className="font-bold">Prefer your phone?</p>
+                <p className="mt-1 text-white/65">Register in the Valiant App instead. It's the same membership.</p>
+                <StoreBadges tone="light" note={false} className="mt-5" />
+              </div>
+
+              <div className="mt-4 rounded-3xl bg-sand p-6">
                 <p className="font-bold">Need help registering?</p>
                 <p className="mt-1 text-stone">
                   Call <a href={site.contact.altPhoneHref} className="font-semibold text-ink underline decoration-ember underline-offset-2">{site.contact.altPhone}</a>{" "}

@@ -327,12 +327,10 @@ export default function Header() {
                     Donate
                   </Link>
                   <a
-                    href={site.links.app}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href={site.links.download}
                     className="flex items-center justify-center gap-1.5 rounded-full py-3.5 text-sm font-bold ring-1 ring-inset ring-white/20 transition-colors hover:ring-white/45"
                   >
-                    Open the app <ArrowUpRight className="size-4 text-ember" />
+                    Get the app <ArrowUpRight className="size-4 text-ember" />
                   </a>
                 </div>
               </motion.div>

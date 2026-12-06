@@ -1,0 +1,102 @@
+import { audit, authorize } from "@/lib/admin/auth";
+import { listChoirs, listMembers, listMessages } from "@/lib/admin/data";
+import { MEMBER_STATUSES } from "@/lib/admin/roles";
+
+const KINDS = {
+  members: {
+    permission: "members.export",
+    load: async (admin, params) =>
+      (
+        await listMembers(
+          admin,
+          { q: params.get("q") ?? "", state: params.get("state") ?? "", status: params.get("status") ?? "", nin: params.get("nin") ?? "" },
+          { all: true }
+        )
+      ).rows,
+    columns: [
+      ["Reference", "reference"],
+      ["Name", "name"],
+      ["Phone", "phone"],
+      ["Age", "age"],
+      ["Occupation", "occupation"],
+      ["State", "state"],
+      ["LGA", "lga"],
+      ["Ward", "ward"],
+      ["Polling unit", "pollingUnit"],
+      ["Polling unit code", "pollingUnitCode"],
+      ["Registered with", (r) => (r.registration === "nin" ? "NIN" : "Details")],
+      ["NIN last 4", "ninLast4"],
+      ["NIN matched with NIMC", (r) => (r.hasNin ? (r.ninVerified ? "Yes" : "No") : "")],
+      ["Status", (r) => MEMBER_STATUSES[r.status]?.label],
+      ["Status note", "statusNote"],
+      ["Reviewed by", "reviewer"],
+      ["Joined", "receivedAt"],
+    ],
+  },
+  messages: {
+    permission: "messages.view",
+    load: () => listMessages(),
+    columns: [
+      ["Name", "name"],
+      ["Email", "email"],
+      ["Phone", "phone"],
+      ["Topic", "topic"],
+      ["Message", "message"],
+      ["Received", "receivedAt"],
+      ["Handled", "handledAt"],
+      ["Handled by", "handler"],
+    ],
+  },
+  choirs: {
+    permission: "choirs.view",
+    load: () => listChoirs(),
+    columns: [
+      ["Reference", "reference"],
+      ["Choir", "choirName"],
+      ["Church", "church"],
+      ["Denomination", "denomination"],
+      ["Town", "town"],
+      ["Members", "members"],
+      ["Supervisor", "supervisorName"],
+      ["Supervisor phone", "supervisorPhone"],
+      ["Supervisor email", "supervisorEmail"],
+      ["Video", "videoUrl"],
+      ["Received", "receivedAt"],
+    ],
+  },
+};
+
+/* Quote every cell, and defuse anything a spreadsheet would run as a formula. */
+const cell = (value) => {
+  let s = value == null ? "" : String(value);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return `"${s.replace(/"/g, '""')}"`;
+};
+
+export async function GET(request, { params }) {
+  const { kind } = await params;
+  const spec = KINDS[kind];
+  if (!spec) return new Response("Not found.", { status: 404 });
+  const admin = await authorize(spec.permission);
+  if (!admin) return new Response("You don't have permission to export this.", { status: 403 });
+
+  const query = new URL(request.url).searchParams;
+  const rows = await spec.load(admin, query);
+  const value = (row, key) => (typeof key === "function" ? key(row) : row[key]);
+  const csv = [
+    spec.columns.map(([h]) => cell(h)).join(","),
+    ...rows.map((r) => spec.columns.map(([, k]) => cell(value(r, k))).join(",")),
+  ].join("\r\n");
+
+  audit(admin.id, `export.${kind}`, null, { rows: rows.length, filters: Object.fromEntries(query) });
+  const date = new Date().toISOString().slice(0, 10);
+  const area = admin.role === "coordinator" ? `-${admin.state.toLowerCase().replace(/\W+/g, "-")}` : "";
+
+  return new Response("﻿" + csv, {
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="valiant-${kind}${area}-${date}.csv"`,
+      "Cache-Control": "no-store",
+    },
+  });
+}

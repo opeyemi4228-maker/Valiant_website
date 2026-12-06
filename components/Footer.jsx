@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
 import { site } from "@/lib/site";
 import { LinkedinIcon, WhatsappIcon, YoutubeIcon } from "@/components/ui";
+import StoreBadges from "@/components/StoreBadges";
 
 const columns = [
   {
@@ -31,6 +32,9 @@ const columns = [
       { label: "Gallery", href: "/gallery" },
       { label: "Contact", href: "/contact" },
       { label: "Donate", href: "/donate" },
+      { label: "Privacy", href: "/privacy" },
+      { label: "Terms", href: "/terms" },
+      { label: "Delete account", href: "/delete-account" },
     ],
   },
 ];
@@ -126,6 +130,14 @@ export default function Footer() {
               <ArrowUpRight className="size-4 transition-transform group-hover:rotate-45" />
             </Link>
           </div>
+        </div>
+
+        <div className="mt-16 flex flex-col gap-6 rounded-[2rem] bg-white/[0.04] p-6 ring-1 ring-white/10 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p className="eyebrow text-ember">The Valiant App</p>
+            <p className="mt-2 max-w-md text-white/70">Your communities, messages, wallet and member card. Sign in with the phone number you registered with.</p>
+          </div>
+          <StoreBadges tone="light" note={false} />
         </div>
 
         <p

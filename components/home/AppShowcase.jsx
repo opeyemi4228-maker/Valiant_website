@@ -2,7 +2,7 @@ import { IdCard, MessagesSquare, UsersRound, WalletCards } from "lucide-react";
 import { Button, Kicker } from "@/components/ui";
 import { Reveal, RevealItem, Stagger } from "@/components/motion";
 import { CommunitiesScreen, FeedScreen, Phone } from "@/components/app/Phone";
-import { site } from "@/lib/site";
+import StoreBadges from "@/components/StoreBadges";
 
 const points = [
   { Icon: UsersRound, title: "Your communities, automatically", body: "State, LGA, ward and polling unit groups, joined the day you register." },
@@ -13,7 +13,7 @@ const points = [
 
 /**
  * The Valiant App on the home page: what it is in one sentence, four things it
- * does, and two screens of it. The full story lives on /app.
+ * does, two screens of it, and where to download it. The full story lives on /app.
  */
 export default function AppShowcase() {
   return (
@@ -49,17 +49,20 @@ export default function AppShowcase() {
             ))}
           </Stagger>
 
-          <Reveal delay={0.15} className="mt-12 flex flex-wrap items-center gap-3">
-            <Button href={site.links.appRegister} external size="lg">
-              Create your account
+          <Reveal delay={0.15} className="mt-12">
+            <StoreBadges tone="light" />
+          </Reveal>
+          <Reveal delay={0.2} className="mt-8 flex flex-wrap items-center gap-3">
+            <Button href="/join" size="lg">
+              Register now
             </Button>
             <Button href="/app" variant="ghost" size="lg">
               How it works
             </Button>
           </Reveal>
-          <Reveal delay={0.2}>
+          <Reveal delay={0.25}>
             <p className="mt-6 text-sm text-white/50">
-              Already registered? Sign in with your email or phone number and a one-time code.
+              Registered on the website? Sign in to the app with the same phone number and a one-time code.
             </p>
           </Reveal>
         </div>

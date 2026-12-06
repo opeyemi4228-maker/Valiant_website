@@ -2,24 +2,38 @@
   "name": "valiant-movement",
   "version": "0.1.0",
   "private": true,
-  "description": "The Valiant Movement website — Courage, Character, Service.",
+  "description": "The Valiant Movement website: Courage, Character, Service.",
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "db:setup": "node --env-file=.env.local scripts/db-setup.mjs",
+    "admin:create": "node --env-file=.env.local scripts/create-admin.mjs",
+    "leader:appoint": "node --env-file=.env.local scripts/appoint-leader.mjs",
+    "test": "node --import ./tests/register.mjs --test tests/*.test.mjs",
+    "check:production": "node --env-file-if-exists=.env.local scripts/check-production.mjs"
   },
   "dependencies": {
+    "@ably/pubsub-server": "^3.3.0",
+    "@anthropic-ai/sdk": "^1.8.0",
+    "@neondatabase/serverless": "^1.2.0",
     "clsx": "^2.1.1",
+    "livekit-server-sdk": "^2.19.3",
     "lucide-react": "^1.48.0",
     "motion": "^13.4.4",
-    "next": "^16.3.6",
+    "next": "^16.4.5",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.5.16",
     "@tailwindcss/postcss": "^4.3.3",
     "postcss": "^8.5.28",
     "tailwindcss": "^4.3.3"
-  }
+  },
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "type": "module"
 }

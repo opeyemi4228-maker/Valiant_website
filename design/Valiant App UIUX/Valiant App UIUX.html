@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Valiant App UI/UX</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,500&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com/3.4.10"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ["Montserrat", "system-ui", "sans-serif"] },
+        colors: {
+          ember: { DEFAULT: "#F7941D", 50: "#FFF6EC", 100: "#FDEBD4", 400: "#FFB65C", 600: "#E8590C", 700: "#C2410C" },
+          maroon: { DEFAULT: "#3F0D00", 600: "#6A1D05", 400: "#8A2A0C" },
+          ink: { DEFAULT: "#120705", 800: "#1A0F0B", 600: "#3B2A24" },
+          cream: { DEFAULT: "#F7F4EF", 200: "#EFE9E0" },
+          leaf: { DEFAULT: "#0F7B4F", 50: "#E8F5EE" },
+        },
+      },
+    },
+  };
+</script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root { color-scheme: light; }
+  html { scroll-behavior: smooth; }
+  body { font-family: Montserrat, system-ui, sans-serif; background: #F7F4EF; color: #1A0F0B; -webkit-font-smoothing: antialiased; }
+
+  /* Phone frame */
+  .phone { width: 300px; flex-shrink: 0; border-radius: 48px; background: #0b0504; padding: 9px;
+    box-shadow: 0 50px 100px -40px rgba(18,7,5,.55), 0 0 0 1px rgba(255,255,255,.06) inset; }
+  .screen { position: relative; height: 632px; border-radius: 40px; overflow: hidden; background: #F7F4EF;
+    display: flex; flex-direction: column; font-size: 12px; }
+  .screen.dark { background: #120705; color: #fff; }
+  .status { display: flex; justify-content: space-between; align-items: center; padding: 12px 26px 4px; font-size: 12px; font-weight: 700; position: relative; z-index: 5; }
+  .island { position: absolute; left: 50%; top: 9px; width: 92px; height: 26px; transform: translateX(-50%); background: #000; border-radius: 99px; }
+  .body { flex: 1; min-height: 0; overflow: hidden; }
+  .home-ind { height: 5px; width: 110px; border-radius: 99px; background: currentColor; opacity: .85; margin: 8px auto 8px; }
+
+  .tabbar { display: grid; grid-template-columns: repeat(5,1fr); padding: 8px 6px 0; background: rgba(255,255,255,.92);
+    border-top: 1px solid rgba(0,0,0,.05); backdrop-filter: blur(8px); }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 9.5px; font-weight: 600; color: rgba(26,15,11,.42); }
+  .tab svg { width: 20px; height: 20px; stroke-width: 1.9; }
+  .tab.on { color: #E8590C; }
+  .tab.on svg { stroke-width: 2.4; }
+  .tab .pill { display:grid; place-items:center; width: 44px; height: 26px; border-radius: 99px; }
+  .tab.on .pill { background: #FDEBD4; }
+
+  .i { width: 18px; height: 18px; }
+  .i-sm { width: 14px; height: 14px; }
+  .i-xs { width: 12px; height: 12px; }
+
+  .av { display: grid; place-items: center; border-radius: 999px; font-weight: 800; flex-shrink: 0; }
+  .av-ember { background: linear-gradient(135deg,#FFB65C,#F7941D); color: #3F0D00; }
+  .av-maroon { background: linear-gradient(135deg,#8A2A0C,#3F0D00); color: #fff; }
+  .av-ink { background: linear-gradient(135deg,#3B2A24,#120705); color: #fff; }
+  .av-sand { background: linear-gradient(135deg,#F2E5D3,#E0C9AD); color: #3F0D00; }
+
+  .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: #E8590C; }
+  .cap { font-size: 9.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: rgba(26,15,11,.4); }
+
+  .note { border-left: 2px solid #F7941D; padding-left: 12px; }
+  .pin { display:inline-grid; place-items:center; width: 20px; height: 20px; border-radius: 99px; background: #1A0F0B; color: #fff; font-size: 10px; font-weight: 800; flex-shrink: 0; }
+  .callout { position: absolute; z-index: 20; }
+
+  .toc a { transition: color .15s; }
+  .toc a:hover { color: #E8590C; }
+
+  .swatch { border-radius: 18px; height: 96px; }
+  .wave span { width: 2.5px; border-radius: 99px; background: currentColor; }
+
+  @media print { .phone { box-shadow: none; } section { break-inside: avoid; } }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<header class="relative overflow-hidden bg-ink text-white">
+  <div class="absolute inset-0" style="background: radial-gradient(50% 70% at 80% 40%, rgba(247,148,29,.28), rgba(106,29,5,.25) 45%, transparent 75%)"></div>
+  <div class="relative mx-auto max-w-[1360px] px-5 py-20 sm:px-8 lg:py-28">
+    <div class="flex items-center gap-3">
+      <img src="../../public/images/logo-white.png" alt="Valiant" class="h-9 w-auto" onerror="this.style.display='none'" />
+      <span class="text-xs font-bold uppercase tracking-[0.2em] text-white/50">Product design file · v1.0 · November 2026</span>
+    </div>
+    <h1 class="mt-10 max-w-4xl text-[clamp(2.4rem,6vw,5rem)] font-black leading-[1.02] tracking-tight">
+      The Valiant App.<br /><span class="text-ember">UI and UX design.</span>
+    </h1>
+    <p class="mt-6 max-w-2xl text-lg leading-relaxed text-white/70">
+      The complete interface for the Movement's member app: the design system, the key user journeys and every core
+      screen, with the reasoning behind each decision. Built for millions of members on everyday Android phones across Nigeria.
+    </p>
+    <nav class="toc mt-12 flex flex-wrap gap-x-8 gap-y-3 text-sm font-semibold text-white/70">
+      <a href="#principles">01 Principles</a>
+      <a href="#system">02 Design system</a>
+      <a href="#flows">03 User journeys</a>
+      <a href="#onboarding">04 Onboarding</a>
+      <a href="#core">05 Feed and communities</a>
+      <a href="#talk">06 Messages and calls</a>
+      <a href="#money">07 Wallet and dues</a>
+      <a href="#identity">08 Identity and growth</a>
+      <a href="#states">09 States</a>
+      <a href="#a11y">10 Accessibility</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<!-- ============ 01 PRINCIPLES ============ -->
+<section id="principles" class="mx-auto max-w-[1360px] px-5 py-24 sm:px-8">
+  <p class="eyebrow">01 · Principles</p>
+  <h2 class="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">Five rules every screen answers to.</h2>
+  <div class="mt-14 grid gap-px overflow-hidden rounded-3xl bg-black/10 sm:grid-cols-2 lg:grid-cols-5">
+    <div class="bg-cream p-7"><p class="text-3xl font-black text-ember">1</p><p class="mt-4 font-extrabold">Belonging first</p><p class="mt-2 text-sm leading-relaxed text-black/60">Within ten seconds of signing in, a member sees their ward and the people in it. Local beats global.</p></div>
+    <div class="bg-cream p-7"><p class="text-3xl font-black text-ember">2</p><p class="mt-4 font-extrabold">One action per screen</p><p class="mt-2 text-sm leading-relaxed text-black/60">Each screen has one primary button, placed in thumb reach. Everything else is secondary.</p></div>
+    <div class="bg-cream p-7"><p class="text-3xl font-black text-ember">3</p><p class="mt-4 font-extrabold">Money is calm</p><p class="mt-2 text-sm leading-relaxed text-black/60">Every Naira is shown with where it goes. No surprise charges, no ambiguous states, always a receipt.</p></div>
+    <div class="bg-cream p-7"><p class="text-3xl font-black text-ember">4</p><p class="mt-4 font-extrabold">Light on data</p><p class="mt-2 text-sm leading-relaxed text-black/60">Images load small first, text never waits for media, and every list works offline from cache.</p></div>
+    <div class="bg-cream p-7"><p class="text-3xl font-black text-ember">5</p><p class="mt-4 font-extrabold">Plain language</p><p class="mt-2 text-sm leading-relaxed text-black/60">Short sentences, no jargon, written to translate cleanly into Igbo, Yoruba, Hausa and Pidgin.</p></div>
+  </div>
+</section>
+
+<!-- ============ 02 DESIGN SYSTEM ============ -->
+<section id="system" class="bg-white py-24">
+  <div class="mx-auto max-w-[1360px] px-5 sm:px-8">
+    <p class="eyebrow">02 · Design system</p>
+    <h2 class="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">Warm, confident, unmistakably Valiant.</h2>
+
+    <!-- Colour -->
+    <h3 class="mt-16 text-lg font-extrabold">Colour</h3>
+    <p class="mt-1 max-w-2xl text-sm text-black/55">Ember carries action and energy. Maroon and Ink give depth and seriousness. Cream replaces pure white as the canvas, which is softer on cheap screens in bright sunlight.</p>
+    <div class="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-4 lg:grid-cols-8">
+      <div><div class="swatch bg-ember"></div><p class="mt-3 text-sm font-bold">Ember</p><p class="text-xs text-black/50">#F7941D · brand, highlights</p></div>
+      <div><div class="swatch bg-ember-600"></div><p class="mt-3 text-sm font-bold">Ember Deep</p><p class="text-xs text-black/50">#E8590C · active, text on light</p></div>
+      <div><div class="swatch bg-ember-100"></div><p class="mt-3 text-sm font-bold">Ember Tint</p><p class="text-xs text-black/50">#FDEBD4 · selected fills</p></div>
+      <div><div class="swatch bg-maroon"></div><p class="mt-3 text-sm font-bold">Maroon</p><p class="text-xs text-black/50">#3F0D00 · depth, headers</p></div>
+      <div><div class="swatch bg-ink"></div><p class="mt-3 text-sm font-bold">Ink</p><p class="text-xs text-black/50">#120705 · text, dark mode</p></div>
+      <div><div class="swatch bg-cream ring-1 ring-black/10"></div><p class="mt-3 text-sm font-bold">Cream</p><p class="text-xs text-black/50">#F7F4EF · canvas</p></div>
+      <div><div class="swatch bg-leaf"></div><p class="mt-3 text-sm font-bold">Leaf</p><p class="text-xs text-black/50">#0F7B4F · success, credit</p></div>
+      <div><div class="swatch" style="background:#C81E1E"></div><p class="mt-3 text-sm font-bold">Alarm</p><p class="text-xs text-black/50">#C81E1E · errors only</p></div>
+    </div>
+    <div class="mt-6 rounded-2xl bg-ember-50 p-5 text-sm leading-relaxed text-maroon">
+      <b>Contrast rule.</b> Ember #F7941D never carries small text on white (2.2:1). Body text on light surfaces uses Ink; links and active labels use Ember Deep #E8590C or Ember 700 #C2410C (5.2:1). White text on Ember is only used at 14px bold or larger.
+    </div>
+
+    <!-- Type -->
+    <h3 class="mt-16 text-lg font-extrabold">Typography · Montserrat only</h3>
+    <div class="mt-6 divide-y divide-black/10 rounded-3xl ring-1 ring-black/10">
+      <div class="flex flex-wrap items-baseline justify-between gap-4 p-6"><span class="text-[34px] font-black tracking-tight">Display ₦24,500</span><span class="text-xs text-black/50">Display · 34/38 · Black 900 · balances, hero numbers</span></div>
+      <div class="flex flex-wrap items-baseline justify-between gap-4 p-6"><span class="text-[24px] font-extrabold tracking-tight">Screen title</span><span class="text-xs text-black/50">Title · 24/30 · ExtraBold 800</span></div>
+      <div class="flex flex-wrap items-baseline justify-between gap-4 p-6"><span class="text-[17px] font-bold">Section heading</span><span class="text-xs text-black/50">Heading · 17/24 · Bold 700</span></div>
+      <div class="flex flex-wrap items-baseline justify-between gap-4 p-6"><span class="text-[15px]">Body text reads at fifteen pixels for comfort on small phones.</span><span class="text-xs text-black/50">Body · 15/22 · Regular 400 · minimum for reading</span></div>
+      <div class="flex flex-wrap items-baseline justify-between gap-4 p-6"><span class="text-[13px] font-semibold text-black/60">Meta · Ward 04 · 2h ago</span><span class="text-xs text-black/50">Meta · 13/18 · SemiBold 600</span></div>
+      <div class="flex flex-wrap items-baseline justify-between gap-4 p-6"><span class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-black/45">Section label</span><span class="text-xs text-black/50">Label · 11/14 · ExtraBold · tracked 16%</span></div>
+    </div>
+    <p class="mt-3 text-xs text-black/50">Mockups in this file are drawn at 80% scale so whole screens fit side by side; the sizes above are the real device sizes.</p>
+
+    <!-- Spacing, radius, elevation -->
+    <div class="mt-16 grid gap-10 lg:grid-cols-3">
+      <div>
+        <h3 class="text-lg font-extrabold">Spacing · 4pt grid</h3>
+        <div class="mt-6 space-y-3">
+          <div class="flex items-center gap-4"><span class="h-3 w-1 rounded bg-ember"></span><span class="text-sm">4 · icon to label</span></div>
+          <div class="flex items-center gap-4"><span class="h-3 w-2 rounded bg-ember"></span><span class="text-sm">8 · inside chips</span></div>
+          <div class="flex items-center gap-4"><span class="h-3 w-3 rounded bg-ember"></span><span class="text-sm">12 · between list items</span></div>
+          <div class="flex items-center gap-4"><span class="h-3 w-4 rounded bg-ember"></span><span class="text-sm">16 · screen gutter, card padding</span></div>
+          <div class="flex items-center gap-4"><span class="h-3 w-6 rounded bg-ember"></span><span class="text-sm">24 · between sections</span></div>
+          <div class="flex items-center gap-4"><span class="h-3 w-10 rounded bg-ember"></span><span class="text-sm">40 · above primary action</span></div>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-lg font-extrabold">Radius</h3>
+        <div class="mt-6 flex flex-wrap items-end gap-4">
+          <div class="text-center"><div class="size-16 rounded-lg bg-cream-200"></div><p class="mt-2 text-xs">8 · chips</p></div>
+          <div class="text-center"><div class="size-16 rounded-xl bg-cream-200"></div><p class="mt-2 text-xs">12 · inputs</p></div>
+          <div class="text-center"><div class="size-16 rounded-[20px] bg-cream-200"></div><p class="mt-2 text-xs">20 · cards</p></div>
+          <div class="text-center"><div class="size-16 rounded-full bg-cream-200"></div><p class="mt-2 text-xs">full · buttons</p></div>
+        </div>
+      </div>
+      <div>
+        <h3 class="text-lg font-extrabold">Elevation</h3>
+        <div class="mt-6 grid grid-cols-3 gap-4">
+          <div class="h-16 rounded-[20px] bg-white ring-1 ring-black/5"></div>
+          <div class="h-16 rounded-[20px] bg-white shadow-[0_2px_8px_rgba(18,7,5,.06)]"></div>
+          <div class="h-16 rounded-[20px] bg-white shadow-[0_20px_40px_-12px_rgba(18,7,5,.25)]"></div>
+        </div>
+        <div class="mt-2 grid grid-cols-3 gap-4 text-xs text-black/55"><span>0 · lists</span><span>1 · cards</span><span>2 · sheets, FAB</span></div>
+      </div>
+    </div>
+
+    <!-- Components -->
+    <h3 class="mt-16 text-lg font-extrabold">Components</h3>
+    <div class="mt-6 grid gap-6 lg:grid-cols-3">
+      <div class="rounded-3xl bg-cream p-6">
+        <p class="cap">Buttons · 52px tall, full width on mobile</p>
+        <div class="mt-5 space-y-3">
+          <div class="flex h-[52px] items-center justify-center rounded-full bg-ember-600 text-[15px] font-extrabold text-white">Primary action</div>
+          <div class="flex h-[52px] items-center justify-center rounded-full bg-ink text-[15px] font-extrabold text-white">Secondary strong</div>
+          <div class="flex h-[52px] items-center justify-center rounded-full bg-white text-[15px] font-extrabold ring-1 ring-black/15">Secondary</div>
+          <div class="flex h-[52px] items-center justify-center rounded-full bg-ember-600/40 text-[15px] font-extrabold text-white">Disabled</div>
+          <div class="text-center text-[15px] font-bold text-ember-700">Text link</div>
+        </div>
+      </div>
+      <div class="rounded-3xl bg-cream p-6">
+        <p class="cap">Inputs · label always visible</p>
+        <div class="mt-5 space-y-4">
+          <label class="block"><span class="text-[13px] font-bold">Phone or email</span>
+            <div class="mt-1.5 flex h-[52px] items-center gap-2 rounded-xl bg-white px-4 ring-1 ring-black/15"><span class="text-[15px] font-semibold">+234</span><span class="h-5 w-px bg-black/15"></span><span class="text-[15px] text-black/40">803 000 0000</span></div></label>
+          <label class="block"><span class="text-[13px] font-bold">NIN</span>
+            <div class="mt-1.5 flex h-[52px] items-center rounded-xl bg-white px-4 ring-2 ring-ember-600"><span class="text-[15px] font-semibold tracking-[0.2em]">1234 5678 90</span><span class="ml-0.5 h-5 w-0.5 animate-pulse bg-ember-600"></span></div>
+            <span class="mt-1 block text-xs text-black/50">11 digits. Kept only as a one way code.</span></label>
+          <label class="block"><span class="text-[13px] font-bold">Home address</span>
+            <div class="mt-1.5 flex h-[52px] items-center rounded-xl bg-white px-4 ring-2 ring-[#C81E1E]"><span class="text-[15px]">12</span></div>
+            <span class="mt-1 flex items-center gap-1 text-xs font-semibold text-[#C81E1E]"><i data-lucide="circle-alert" class="i-xs"></i> Add your street so we can find your polling unit.</span></label>
+        </div>
+      </div>
+      <div class="rounded-3xl bg-cream p-6">
+        <p class="cap">Chips, badges, rows</p>
+        <div class="mt-5 flex flex-wrap gap-2">
+          <span class="rounded-full bg-ink px-3.5 py-2 text-[13px] font-bold text-white">For you</span>
+          <span class="rounded-full bg-white px-3.5 py-2 text-[13px] font-bold ring-1 ring-black/10">My ward</span>
+          <span class="rounded-full bg-white px-3.5 py-2 text-[13px] font-bold ring-1 ring-black/10">Events</span>
+        </div>
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+          <span class="rounded-full bg-leaf-50 px-2.5 py-1 text-[11px] font-bold text-leaf">Up to date</span>
+          <span class="rounded-full bg-ember-100 px-2.5 py-1 text-[11px] font-bold text-ember-700">Due in 3 days</span>
+          <span class="rounded-full bg-[#FDE8E8] px-2.5 py-1 text-[11px] font-bold text-[#C81E1E]">Overdue</span>
+          <span class="grid h-5 min-w-5 place-items-center rounded-full bg-ember-600 px-1.5 text-[11px] font-extrabold text-white">12</span>
+          <span class="flex items-center gap-1 text-[12px] font-bold"><i data-lucide="badge-check" class="i-sm text-ember-600"></i> Verified</span>
+        </div>
+        <div class="mt-5 flex items-center gap-3 rounded-[20px] bg-white p-3.5">
+          <span class="av av-ember size-11 text-sm">W4</span>
+          <div class="flex-1 leading-tight"><p class="text-[15px] font-bold">Ward 04</p><p class="text-[13px] text-black/50">214 members</p></div>
+          <i data-lucide="chevron-right" class="i text-black/30"></i>
+        </div>
+        <p class="mt-3 text-xs text-black/50">Every tappable row is at least 56px tall. Touch targets are never under 44 by 44.</p>
+      </div>
+    </div>
+
+    <!-- Iconography & motion -->
+    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+      <div class="rounded-3xl bg-cream p-6">
+        <p class="cap">Icons · Lucide, 1.9 stroke, 2.4 when active</p>
+        <div class="mt-5 flex flex-wrap gap-5 text-ink">
+          <i data-lucide="house" class="size-6"></i><i data-lucide="users-round" class="size-6"></i><i data-lucide="messages-square" class="size-6"></i><i data-lucide="wallet-cards" class="size-6"></i><i data-lucide="bell" class="size-6"></i><i data-lucide="id-card" class="size-6"></i><i data-lucide="megaphone" class="size-6"></i><i data-lucide="mic" class="size-6"></i><i data-lucide="video" class="size-6"></i><i data-lucide="shield-check" class="size-6"></i><i data-lucide="map-pin" class="size-6"></i><i data-lucide="landmark" class="size-6"></i>
+        </div>
+      </div>
+      <div class="rounded-3xl bg-cream p-6">
+        <p class="cap">Motion · purposeful and quick</p>
+        <ul class="mt-4 space-y-2 text-sm text-black/70">
+          <li><b>120ms</b> press feedback: scale to 0.97 and back.</li>
+          <li><b>240ms</b> screen push, ease out cubic (0.22, 1, 0.36, 1).</li>
+          <li><b>320ms</b> bottom sheets rise with a soft spring, no bounce.</li>
+          <li><b>Success</b> moments (dues paid, referral reward) get one confetti burst of Ember and Maroon, 900ms.</li>
+          <li>All motion is removed when the phone's Reduce Motion setting is on.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 FLOWS ============ -->
+<section id="flows" class="mx-auto max-w-[1360px] px-5 py-24 sm:px-8">
+  <p class="eyebrow">03 · User journeys</p>
+  <h2 class="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">The paths that matter most.</h2>
+  <p class="mt-4 max-w-2xl text-black/60">Information architecture: five tabs, each a destination members return to daily. Everything else is one level deep, reached from a tab.</p>
+
+  <div class="mt-12 grid gap-4 sm:grid-cols-5">
+    <div class="rounded-3xl bg-white p-5 ring-1 ring-black/5"><i data-lucide="house" class="size-6 text-ember-600"></i><p class="mt-3 font-extrabold">Home</p><p class="mt-1 text-sm text-black/55">Feed, stories, pinned field reports, events nearby</p></div>
+    <div class="rounded-3xl bg-white p-5 ring-1 ring-black/5"><i data-lucide="users-round" class="size-6 text-ember-600"></i><p class="mt-3 font-extrabold">Groups</p><p class="mt-1 text-sm text-black/55">State, LGA, ward and polling unit communities, huddles</p></div>
+    <div class="rounded-3xl bg-white p-5 ring-1 ring-black/5"><i data-lucide="messages-square" class="size-6 text-ember-600"></i><p class="mt-3 font-extrabold">Chats</p><p class="mt-1 text-sm text-black/55">Direct messages, voice notes, voice and video calls</p></div>
+    <div class="rounded-3xl bg-white p-5 ring-1 ring-black/5"><i data-lucide="wallet-cards" class="size-6 text-ember-600"></i><p class="mt-3 font-extrabold">Wallet</p><p class="mt-1 text-sm text-black/55">Balance, dues, account number, history, receipts</p></div>
+    <div class="rounded-3xl bg-white p-5 ring-1 ring-black/5"><i data-lucide="circle-user-round" class="size-6 text-ember-600"></i><p class="mt-3 font-extrabold">Me</p><p class="mt-1 text-sm text-black/55">Member ID, profile, invite and rewards, settings</p></div>
+  </div>
+  <p class="mt-4 text-sm text-black/55"><b>Change from the current build:</b> Alerts moves from a tab to a bell in the top bar of Home, and the freed tab becomes <b>Me</b>. The member ID and invite code are the things members show other people, so they deserve a tab.</p>
+
+  <div class="mt-16 space-y-6">
+    <!-- Journey 1 -->
+    <div class="rounded-3xl bg-ink p-7 text-white sm:p-10">
+      <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-ember">Journey A · New member, first 3 minutes</p>
+      <div class="mt-6 grid gap-3 sm:grid-cols-6">
+        <div class="rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10"><p class="text-xs text-white/50">Step 1</p><p class="mt-1 font-bold">Welcome</p><p class="mt-1 text-xs text-white/55">One promise, two buttons</p></div>
+        <div class="rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10"><p class="text-xs text-white/50">Step 2</p><p class="mt-1 font-bold">NIN and contact</p><p class="mt-1 text-xs text-white/55">Why we ask, shown inline</p></div>
+        <div class="rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10"><p class="text-xs text-white/50">Step 3</p><p class="mt-1 font-bold">Home address</p><p class="mt-1 text-xs text-white/55">Search, or pin on map</p></div>
+        <div class="rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10"><p class="text-xs text-white/50">Step 4</p><p class="mt-1 font-bold">Confirm code</p><p class="mt-1 text-xs text-white/55">Auto read from SMS</p></div>
+        <div class="rounded-2xl bg-ember/90 p-4 text-ink"><p class="text-xs text-ink/60">Step 5 · the moment</p><p class="mt-1 font-black">You belong here</p><p class="mt-1 text-xs text-ink/70">Your polling unit, revealed</p></div>
+        <div class="rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10"><p class="text-xs text-white/50">Step 6</p><p class="mt-1 font-bold">Home feed</p><p class="mt-1 text-xs text-white/55">Ward first, password later</p></div>
+      </div>
+      <p class="mt-6 max-w-3xl text-sm text-white/60">Password setup is not a gate. It is offered later as a gentle card on Home, since every sign-in already works with a one-time code. Fewer steps before the reward means more completed registrations.</p>
+    </div>
+    <!-- Journey 2 + 3 -->
+    <div class="grid gap-6 lg:grid-cols-2">
+      <div class="rounded-3xl bg-white p-7 ring-1 ring-black/5 sm:p-8">
+        <p class="eyebrow">Journey B · Paying monthly dues</p>
+        <ol class="mt-5 space-y-3 text-sm">
+          <li class="flex gap-3"><span class="pin">1</span><span>Reminder push 3 days before the date: "Your ₦2,000 dues are due on the 28th."</span></li>
+          <li class="flex gap-3"><span class="pin">2</span><span>Tap opens the Pay dues sheet directly, with the split already shown.</span></li>
+          <li class="flex gap-3"><span class="pin">3</span><span>If the wallet is short, the sheet shows the member's own account number to transfer to, with Copy.</span></li>
+          <li class="flex gap-3"><span class="pin">4</span><span>Hold to pay (prevents accidental taps), then a receipt with the four shares.</span></li>
+        </ol>
+        <p class="mt-5 text-xs text-black/50">Target: 2 taps from notification to paid.</p>
+      </div>
+      <div class="rounded-3xl bg-white p-7 ring-1 ring-black/5 sm:p-8">
+        <p class="eyebrow">Journey C · Recruiting a friend</p>
+        <ol class="mt-5 space-y-3 text-sm">
+          <li class="flex gap-3"><span class="pin">1</span><span>Me tab, Invite card shows progress to the next tier.</span></li>
+          <li class="flex gap-3"><span class="pin">2</span><span>Share to WhatsApp opens with a ready message and the personal link.</span></li>
+          <li class="flex gap-3"><span class="pin">3</span><span>Friend registers. The inviter gets a push: "Ada joined with your code."</span></li>
+          <li class="flex gap-3"><span class="pin">4</span><span>At 20 referrals, a full screen celebration and ₦5,000 lands in the wallet.</span></li>
+        </ol>
+        <p class="mt-5 text-xs text-black/50">WhatsApp is the default share target; it is where Nigerian members already talk.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Helper: section header + phones -->
+
+<!-- ============ 04 ONBOARDING ============ -->
+<section id="onboarding" class="bg-cream-200 py-24">
+  <div class="mx-auto max-w-[1360px] px-5 sm:px-8">
+    <p class="eyebrow">04 · Onboarding</p>
+    <h2 class="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">From stranger to Valiant in under three minutes.</h2>
+
+    <div class="mt-14 grid justify-items-center gap-x-6 gap-y-16 md:grid-cols-2 xl:grid-cols-4">
+
+      <!-- Welcome -->
+      <figure>
+        <div class="phone"><div class="screen dark">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body relative flex flex-col">
+            <div class="absolute inset-0">
+              <img src="../../public/images/gallery/g02.jpg" alt="" class="h-full w-full object-cover opacity-60" />
+              <div class="absolute inset-0" style="background:linear-gradient(180deg,rgba(18,7,5,.2) 0%,rgba(18,7,5,.55) 45%,#120705 78%)"></div>
+            </div>
+            <div class="relative mt-auto px-6 pb-4">
+              <span class="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-ember-400 to-ember text-lg font-black text-maroon">V</span>
+              <p class="mt-5 text-[28px] font-black leading-[1.05] tracking-tight">Courage<br />to lead.<br /><span class="text-ember">Together.</span></p>
+              <p class="mt-3 text-[13px] leading-snug text-white/70">Join Valiants in your ward, your LGA and across Nigeria.</p>
+              <div class="mt-6 flex h-[50px] items-center justify-center rounded-full bg-ember text-[14px] font-extrabold text-ink">Join the Movement</div>
+              <div class="mt-3 flex h-[50px] items-center justify-center rounded-full text-[14px] font-extrabold ring-1 ring-white/25">I already have an account</div>
+              <p class="mt-4 text-center text-[10px] text-white/45">English · Igbo · Yorùbá · Hausa · Pidgin</p>
+            </div>
+          </div>
+          <div class="home-ind"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">A · Welcome</p><p class="mt-1 text-sm text-black/60">A real gathering photo, one promise, two choices. Language picker is visible before anything else is asked.</p></figcaption>
+      </figure>
+
+      <!-- Register -->
+      <figure>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body flex flex-col px-5">
+            <div class="flex items-center justify-between pt-2"><i data-lucide="arrow-left" class="i"></i><span class="text-[11px] font-bold text-black/45">Step 1 of 3</span><span class="w-[18px]"></span></div>
+            <div class="mt-3 flex gap-1.5"><span class="h-1 flex-1 rounded-full bg-ember-600"></span><span class="h-1 flex-1 rounded-full bg-black/10"></span><span class="h-1 flex-1 rounded-full bg-black/10"></span></div>
+            <p class="mt-6 text-[22px] font-extrabold leading-tight tracking-tight">Let's confirm who you are</p>
+            <p class="mt-1.5 text-[12px] leading-snug text-black/55">One NIN, one member. It keeps the Movement honest.</p>
+            <label class="mt-5 block"><span class="text-[11.5px] font-bold">National Identification Number</span>
+              <div class="mt-1 flex h-[46px] items-center rounded-xl bg-white px-3.5 ring-2 ring-ember-600"><span class="text-[14px] font-semibold tracking-[0.18em]">2345 6789 012</span></div></label>
+            <div class="mt-2 flex gap-2 rounded-xl bg-leaf-50 p-2.5 text-[10.5px] leading-snug text-leaf"><i data-lucide="lock" class="i-sm mt-px shrink-0"></i><span>Stored only as a one way code. Nobody, including us, can read it back.</span></div>
+            <label class="mt-4 block"><span class="text-[11.5px] font-bold">Phone number</span>
+              <div class="mt-1 flex h-[46px] items-center gap-2 rounded-xl bg-white px-3.5 ring-1 ring-black/15"><span class="text-[13px] font-semibold">🇳🇬 +234</span><span class="h-5 w-px bg-black/15"></span><span class="text-[14px] font-semibold">803 123 4567</span></div></label>
+            <p class="mt-2 text-[11px] font-bold text-ember-700">Use email instead</p>
+            <div class="mt-auto pb-2">
+              <div class="flex h-[50px] items-center justify-center rounded-full bg-ember-600 text-[14px] font-extrabold text-white">Continue</div>
+            </div>
+          </div>
+          <div class="home-ind"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">B · Identity</p><p class="mt-1 text-sm text-black/60">Progress is honest (3 steps). The privacy promise sits right beside the NIN field, where the worry happens.</p></figcaption>
+      </figure>
+
+      <!-- OTP -->
+      <figure>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body flex flex-col px-5">
+            <div class="flex items-center justify-between pt-2"><i data-lucide="arrow-left" class="i"></i><span class="text-[11px] font-bold text-black/45">Step 3 of 3</span><span class="w-[18px]"></span></div>
+            <div class="mt-3 flex gap-1.5"><span class="h-1 flex-1 rounded-full bg-ember-600"></span><span class="h-1 flex-1 rounded-full bg-ember-600"></span><span class="h-1 flex-1 rounded-full bg-ember-600"></span></div>
+            <span class="mt-6 grid size-11 place-items-center rounded-2xl bg-ember-100 text-ember-700"><i data-lucide="message-square-text" class="i"></i></span>
+            <p class="mt-4 text-[22px] font-extrabold leading-tight tracking-tight">Enter the code we sent</p>
+            <p class="mt-1.5 text-[12px] leading-snug text-black/55">Sent by SMS to <b class="text-black/80">0803 ••• 4567</b>. <span class="font-bold text-ember-700">Change</span></p>
+            <div class="mt-5 grid grid-cols-6 gap-1.5">
+              <span class="grid h-[50px] place-items-center rounded-xl bg-white text-[20px] font-extrabold ring-1 ring-black/15">4</span>
+              <span class="grid h-[50px] place-items-center rounded-xl bg-white text-[20px] font-extrabold ring-1 ring-black/15">8</span>
+              <span class="grid h-[50px] place-items-center rounded-xl bg-white text-[20px] font-extrabold ring-1 ring-black/15">1</span>
+              <span class="grid h-[50px] place-items-center rounded-xl bg-white ring-2 ring-ember-600"><span class="h-5 w-0.5 animate-pulse bg-ember-600"></span></span>
+              <span class="grid h-[50px] place-items-center rounded-xl bg-white ring-1 ring-black/15"></span>
+              <span class="grid h-[50px] place-items-center rounded-xl bg-white ring-1 ring-black/15"></span>
+            </div>
+            <p class="mt-4 text-[11.5px] text-black/50">Resend in <b class="text-black/75">0:42</b> · or <span class="font-bold text-ember-700">get a voice call</span></p>
+            <div class="mt-auto rounded-2xl bg-white p-3 ring-1 ring-black/5">
+              <p class="flex items-center gap-1.5 text-[11px] font-bold"><i data-lucide="sparkles" class="i-xs text-ember-600"></i> We'll fill this in for you</p>
+              <p class="mt-0.5 text-[10.5px] leading-snug text-black/50">On Android, the code is read from the SMS automatically. You just watch.</p>
+            </div>
+            <div class="grid grid-cols-3 gap-1 pb-1 pt-3 text-center text-[17px] font-semibold">
+              <span class="py-1.5">1</span><span class="py-1.5">2</span><span class="py-1.5">3</span><span class="py-1.5">4</span><span class="py-1.5">5</span><span class="py-1.5">6</span><span class="py-1.5">7</span><span class="py-1.5">8</span><span class="py-1.5">9</span><span></span><span class="py-1.5">0</span><span class="grid place-items-center"><i data-lucide="delete" class="i"></i></span>
+            </div>
+          </div>
+          <div class="home-ind"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">C · One-time code</p><p class="mt-1 text-sm text-black/60">No Continue button: the sixth digit submits. A voice call fallback helps where SMS is unreliable.</p></figcaption>
+      </figure>
+
+      <!-- Placement reveal -->
+      <figure>
+        <div class="phone"><div class="screen dark">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body relative flex flex-col px-5">
+            <div class="absolute inset-0" style="background:radial-gradient(70% 45% at 50% 22%,rgba(247,148,29,.45),transparent 70%)"></div>
+            <div class="relative mt-6 text-center">
+              <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-ember">Welcome, Valiant</p>
+              <p class="mt-3 text-[25px] font-black leading-[1.08] tracking-tight">You belong to<br />Polling Unit 012</p>
+              <p class="mt-2 text-[12px] text-white/60">Community Primary School, Okpuno</p>
+            </div>
+            <div class="relative mt-6 space-y-1.5">
+              <div class="flex items-center gap-3 rounded-2xl bg-white/[0.06] p-2.5 ring-1 ring-white/10"><span class="grid size-8 place-items-center rounded-full bg-white/10"><i data-lucide="flag" class="i-sm"></i></span><div class="flex-1 leading-tight"><p class="text-[12px] font-bold">Anambra State</p><p class="text-[10px] text-white/50">12,480 Valiants</p></div><i data-lucide="check" class="i-sm text-ember"></i></div>
+              <div class="flex items-center gap-3 rounded-2xl bg-white/[0.06] p-2.5 ring-1 ring-white/10"><span class="grid size-8 place-items-center rounded-full bg-white/10"><i data-lucide="building-2" class="i-sm"></i></span><div class="flex-1 leading-tight"><p class="text-[12px] font-bold">Awka South LGA</p><p class="text-[10px] text-white/50">1,932 Valiants</p></div><i data-lucide="check" class="i-sm text-ember"></i></div>
+              <div class="flex items-center gap-3 rounded-2xl bg-white/[0.06] p-2.5 ring-1 ring-white/10"><span class="grid size-8 place-items-center rounded-full bg-white/10"><i data-lucide="map" class="i-sm"></i></span><div class="flex-1 leading-tight"><p class="text-[12px] font-bold">Ward 04, Okpuno</p><p class="text-[10px] text-white/50">214 Valiants</p></div><i data-lucide="check" class="i-sm text-ember"></i></div>
+              <div class="flex items-center gap-3 rounded-2xl bg-ember p-2.5 text-ink"><span class="grid size-8 place-items-center rounded-full bg-ink/10"><i data-lucide="map-pin" class="i-sm"></i></span><div class="flex-1 leading-tight"><p class="text-[12px] font-extrabold">Polling Unit 012</p><p class="text-[10px] text-ink/65">38 Valiants, 6 near you now</p></div><i data-lucide="check" class="i-sm"></i></div>
+            </div>
+            <div class="relative mt-auto pb-2">
+              <div class="flex h-[50px] items-center justify-center rounded-full bg-white text-[14px] font-extrabold text-ink">Meet my ward</div>
+            </div>
+          </div>
+          <div class="home-ind"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">D · The belonging moment</p><p class="mt-1 text-sm text-black/60">The four communities animate in one by one, top to bottom, ending on the polling unit. This is the emotional peak of onboarding.</p></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 FEED & COMMUNITIES ============ -->
+<section id="core" class="py-24">
+  <div class="mx-auto max-w-[1360px] px-5 sm:px-8">
+    <p class="eyebrow">05 · Feed and communities</p>
+    <h2 class="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">Local by default. National when it matters.</h2>
+
+    <div class="mt-14 grid justify-items-center gap-x-6 gap-y-16 md:grid-cols-2 xl:grid-cols-4">
+
+      <!-- Home feed -->
+      <figure>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body">
+            <div class="flex items-center justify-between px-4 pt-1">
+              <div class="flex items-center gap-2"><span class="av av-ember size-8 text-[11px]">NU</span><div class="leading-tight"><p class="text-[10px] text-black/50">Good morning</p><p class="text-[13px] font-extrabold">Ngozi</p></div></div>
+              <div class="flex items-center gap-3"><i data-lucide="search" class="i"></i><span class="relative"><i data-lucide="bell" class="i"></i><span class="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-ember-600 ring-2 ring-cream"></span></span></div>
+            </div>
+            <div class="mt-3 flex gap-1.5 px-4">
+              <span class="rounded-full bg-ink px-3 py-1.5 text-[11px] font-bold text-white">My ward</span>
+              <span class="rounded-full bg-white px-3 py-1.5 text-[11px] font-bold ring-1 ring-black/10">Anambra</span>
+              <span class="rounded-full bg-white px-3 py-1.5 text-[11px] font-bold ring-1 ring-black/10">Nigeria</span>
+            </div>
+            <div class="mx-3 mt-3 flex items-center gap-3 rounded-[18px] bg-maroon p-3 text-white">
+              <div class="grid w-11 shrink-0 place-items-center rounded-xl bg-white/10 py-1.5 leading-none"><span class="text-[9px] font-bold uppercase text-ember">Sat</span><span class="text-[17px] font-black">14</span></div>
+              <div class="min-w-0 flex-1 leading-tight"><p class="text-[9px] font-extrabold uppercase tracking-[0.14em] text-ember">Pinned · Ward 04</p><p class="mt-0.5 truncate text-[12px] font-bold">Voter education walk</p><p class="text-[10px] text-white/60">10:00 am · Okpuno market</p></div>
+              <span class="rounded-full bg-ember px-2.5 py-1.5 text-[10px] font-extrabold text-ink">Going</span>
+            </div>
+            <article class="mx-3 mt-2.5 rounded-[18px] bg-white p-3">
+              <header class="flex items-center gap-2">
+                <span class="av av-maroon size-8 text-[10px]">CO</span>
+                <div class="min-w-0 flex-1 leading-tight"><p class="flex items-center gap-1 text-[12px] font-bold">Chidi Okafor <i data-lucide="badge-check" class="i-xs text-ember-600"></i></p><p class="text-[10px] text-black/50">Ward Captain · 2h</p></div>
+                <i data-lucide="ellipsis" class="i-sm text-black/40"></i>
+              </header>
+              <p class="mt-2 text-[12px] leading-snug">Thirty two new Valiants registered at PU 012 this morning. Courage to lead!</p>
+              <div class="mt-2 h-[118px] overflow-hidden rounded-xl"><img src="../../public/images/gallery/g01.jpg" alt="" class="h-full w-full object-cover" /></div>
+              <footer class="mt-2.5 flex items-center gap-4 text-[11px] font-bold text-black/55">
+                <span class="flex items-center gap-1 text-ember-600"><i data-lucide="heart" class="i-sm fill-current"></i>128</span>
+                <span class="flex items-center gap-1"><i data-lucide="message-circle" class="i-sm"></i>24</span>
+                <span class="flex items-center gap-1"><i data-lucide="share-2" class="i-sm"></i>Share</span>
+              </footer>
+            </article>
+          </div>
+          <div class="relative">
+            <span class="absolute -top-16 right-4 grid size-12 place-items-center rounded-full bg-ember-600 text-white shadow-[0_14px_28px_-8px_rgba(232,89,12,.7)]"><i data-lucide="plus" class="i"></i></span>
+            <nav class="tabbar">
+              <span class="tab on"><span class="pill"><i data-lucide="house"></i></span>Home</span>
+              <span class="tab"><span class="pill"><i data-lucide="users-round"></i></span>Groups</span>
+              <span class="tab"><span class="pill"><i data-lucide="messages-square"></i></span>Chats</span>
+              <span class="tab"><span class="pill"><i data-lucide="wallet-cards"></i></span>Wallet</span>
+              <span class="tab"><span class="pill"><i data-lucide="circle-user-round"></i></span>Me</span>
+            </nav>
+          </div>
+          <div class="home-ind" style="background:#1A0F0B"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">E · Home</p><p class="mt-1 text-sm text-black/60">Scope chips replace an algorithmic feed: members choose ward, state or nation. The next real event is pinned above everything.</p></figcaption>
+      </figure>
+
+      <!-- Groups -->
+      <figure>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body">
+            <div class="flex items-center justify-between px-4 pt-1"><p class="text-[22px] font-extrabold tracking-tight">Groups</p><i data-lucide="search" class="i"></i></div>
+            <div class="mx-3 mt-3 overflow-hidden rounded-[18px] bg-gradient-to-br from-ember to-ember-600 p-3.5 text-white">
+              <div class="flex items-center justify-between"><span class="flex items-center gap-1.5 rounded-full bg-white/20 px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wider"><span class="size-1.5 animate-pulse rounded-full bg-white"></span>Live</span><span class="text-[10px] font-semibold text-white/80">12 min</span></div>
+              <p class="mt-2 text-[14px] font-extrabold">Ward 04 huddle</p>
+              <div class="mt-2 flex items-center justify-between">
+                <div class="flex -space-x-2"><span class="av av-maroon size-7 text-[9px] ring-2 ring-ember">CO</span><span class="av av-sand size-7 text-[9px] ring-2 ring-ember">AE</span><span class="av av-ink size-7 text-[9px] ring-2 ring-ember">TA</span><span class="av size-7 bg-white/25 text-[9px] text-white ring-2 ring-ember">+6</span></div>
+                <span class="flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[11px] font-extrabold text-ember-700"><i data-lucide="headphones" class="i-xs"></i>Join</span>
+              </div>
+            </div>
+            <p class="cap px-4 pb-2 pt-5">Your four communities</p>
+            <ul class="mx-3 divide-y divide-black/5 overflow-hidden rounded-[18px] bg-white">
+              <li class="flex items-center gap-3 p-3"><span class="av av-ember size-10 text-[11px]">PU</span><div class="min-w-0 flex-1 leading-tight"><p class="text-[12.5px] font-bold">Polling Unit 012</p><p class="truncate text-[10.5px] text-black/50">Amara: See you all at 10!</p></div><div class="text-right"><p class="text-[9.5px] text-black/40">9:30</p><span class="mt-0.5 inline-grid h-4 min-w-4 place-items-center rounded-full bg-ember-600 px-1 text-[9px] font-extrabold text-white">5</span></div></li>
+              <li class="flex items-center gap-3 p-3"><span class="av av-maroon size-10 text-[11px]">W4</span><div class="min-w-0 flex-1 leading-tight"><p class="text-[12.5px] font-bold">Ward 04</p><p class="truncate text-[10.5px] text-black/50">Huddle live now</p></div><div class="text-right"><p class="text-[9.5px] text-black/40">9:28</p><span class="mt-0.5 inline-grid h-4 min-w-4 place-items-center rounded-full bg-ember-600 px-1 text-[9px] font-extrabold text-white">12</span></div></li>
+              <li class="flex items-center gap-3 p-3"><span class="av av-ink size-10 text-[11px]">AS</span><div class="min-w-0 flex-1 leading-tight"><p class="text-[12.5px] font-bold">Awka South LGA</p><p class="truncate text-[10.5px] text-black/50">Field report: six wards visited</p></div><p class="text-[9.5px] text-black/40">Mon</p></li>
+              <li class="flex items-center gap-3 p-3"><span class="av av-sand size-10 text-[11px]">AN</span><div class="min-w-0 flex-1 leading-tight"><p class="text-[12.5px] font-bold">Anambra State</p><p class="truncate text-[10.5px] text-black/50">12,480 members</p></div><p class="text-[9.5px] text-black/40">Sun</p></li>
+            </ul>
+            <p class="flex gap-1.5 px-5 pt-3 text-[10px] leading-snug text-black/45"><i data-lucide="info" class="i-xs mt-px shrink-0"></i>Placed by your address. Move house and your groups move with you.</p>
+          </div>
+          <nav class="tabbar">
+            <span class="tab"><span class="pill"><i data-lucide="house"></i></span>Home</span>
+            <span class="tab on"><span class="pill"><i data-lucide="users-round"></i></span>Groups</span>
+            <span class="tab"><span class="pill"><i data-lucide="messages-square"></i></span>Chats</span>
+            <span class="tab"><span class="pill"><i data-lucide="wallet-cards"></i></span>Wallet</span>
+            <span class="tab"><span class="pill"><i data-lucide="circle-user-round"></i></span>Me</span>
+          </nav>
+          <div class="home-ind" style="background:#1A0F0B"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">F · Groups</p><p class="mt-1 text-sm text-black/60">Ordered closest first: polling unit at top, state at bottom. A live huddle always floats to the top with a one-tap Join.</p></figcaption>
+      </figure>
+
+      <!-- Huddle -->
+      <figure>
+        <div class="phone"><div class="screen dark">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body flex flex-col px-4">
+            <div class="flex items-center justify-between pt-1"><i data-lucide="chevron-down" class="i"></i><div class="text-center leading-tight"><p class="text-[13px] font-extrabold">Ward 04 huddle</p><p class="text-[10px] text-white/50">9 Valiants · 12:48</p></div><i data-lucide="user-plus" class="i"></i></div>
+            <div class="mt-6 grid grid-cols-3 gap-x-2 gap-y-5">
+              <div class="flex flex-col items-center"><span class="rounded-full p-[3px] ring-[3px] ring-ember"><span class="av av-maroon size-16 text-[15px]">CO</span></span><p class="mt-1.5 text-[11px] font-bold">Chidi</p><p class="flex items-center gap-0.5 text-[9px] text-ember"><i data-lucide="crown" class="size-2.5"></i>Host</p></div>
+              <div class="flex flex-col items-center"><span class="rounded-full p-[3px]"><span class="av av-sand size-16 text-[15px]">AE</span></span><p class="mt-1.5 text-[11px] font-bold">Amara</p><p class="text-[9px] text-white/40">Speaker</p></div>
+              <div class="flex flex-col items-center"><span class="relative rounded-full p-[3px]"><span class="av av-ink size-16 text-[15px] ring-1 ring-white/15">TA</span><span class="absolute bottom-0 right-0 grid size-5 place-items-center rounded-full bg-white/15 backdrop-blur"><i data-lucide="mic-off" class="size-3"></i></span></span><p class="mt-1.5 text-[11px] font-bold">Tunde</p><p class="text-[9px] text-white/40">Speaker</p></div>
+            </div>
+            <p class="cap mt-7 !text-white/40">Listening · 6</p>
+            <div class="mt-3 grid grid-cols-6 gap-2">
+              <span class="av av-ember size-9 text-[10px]">NU</span><span class="av av-sand size-9 text-[10px]">IO</span><span class="av av-maroon size-9 text-[10px]">KE</span><span class="av av-ink size-9 text-[10px] ring-1 ring-white/15">BA</span><span class="av av-ember size-9 text-[10px]">OC</span><span class="av av-sand size-9 text-[10px]">EM</span>
+            </div>
+            <div class="mt-5 rounded-2xl bg-white/[0.06] p-3 text-[11px] ring-1 ring-white/10"><span class="font-bold text-ember">Amara</span> <span class="text-white/70">✋ raised a hand</span></div>
+            <div class="mt-auto flex items-center justify-between pb-2">
+              <span class="grid size-12 place-items-center rounded-full bg-white/10"><i data-lucide="hand" class="i"></i></span>
+              <span class="grid size-16 place-items-center rounded-full bg-white text-ink"><i data-lucide="mic" class="size-6"></i></span>
+              <span class="grid size-12 place-items-center rounded-full bg-[#C81E1E]"><i data-lucide="phone-off" class="i"></i></span>
+            </div>
+          </div>
+          <div class="home-ind"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">G · Huddle</p><p class="mt-1 text-sm text-black/60">Audio first to save data. Speakers on stage, listeners below, raise hand to speak. The speaking ring pulses Ember.</p></figcaption>
+      </figure>
+
+      <!-- Create post -->
+      <figure>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body flex flex-col px-4">
+            <div class="flex items-center justify-between pt-1"><i data-lucide="x" class="i"></i><p class="text-[14px] font-extrabold">New post</p><span class="rounded-full bg-ember-600 px-3.5 py-1.5 text-[11px] font-extrabold text-white">Post</span></div>
+            <div class="mt-5 flex items-start gap-2.5"><span class="av av-ember size-9 text-[11px]">NU</span>
+              <div class="flex-1"><span class="inline-flex items-center gap-1 rounded-full bg-ember-100 px-2.5 py-1 text-[10.5px] font-bold text-ember-700"><i data-lucide="map-pin" class="i-xs"></i>Ward 04<i data-lucide="chevron-down" class="i-xs"></i></span>
+              <p class="mt-3 text-[15px] leading-snug">Cleaned up the market road with twelve Valiants today. Proud of this ward<span class="ml-0.5 inline-block h-4 w-0.5 translate-y-0.5 animate-pulse bg-ember-600"></span></p></div></div>
+            <div class="mt-4 grid grid-cols-2 gap-1.5 pl-11">
+              <div class="relative h-24 overflow-hidden rounded-xl"><img src="../../public/images/gallery/g03.jpg" class="h-full w-full object-cover" alt="" /><span class="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-black/60 text-white"><i data-lucide="x" class="size-3"></i></span></div>
+              <div class="relative h-24 overflow-hidden rounded-xl"><img src="../../public/images/gallery/g04.jpg" class="h-full w-full object-cover" alt="" /><span class="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-black/60 text-white"><i data-lucide="x" class="size-3"></i></span></div>
+            </div>
+            <p class="mt-2 pl-11 text-[10px] text-black/45">Photos are compressed to about 200 KB each before upload.</p>
+            <div class="mt-auto rounded-2xl bg-white p-3 ring-1 ring-black/5">
+              <p class="cap">Who can see this</p>
+              <div class="mt-2 grid grid-cols-4 gap-1 text-center text-[10px] font-bold">
+                <span class="rounded-lg bg-ink py-1.5 text-white">Ward</span><span class="rounded-lg bg-cream py-1.5">LGA</span><span class="rounded-lg bg-cream py-1.5">State</span><span class="rounded-lg bg-cream py-1.5">All</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-around py-3 text-black/60"><i data-lucide="image" class="i"></i><i data-lucide="camera" class="i"></i><i data-lucide="calendar-plus" class="i"></i><i data-lucide="bar-chart-3" class="i"></i><i data-lucide="map-pin" class="i"></i></div>
+          </div>
+          <div class="home-ind" style="background:#1A0F0B"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">H · New post</p><p class="mt-1 text-sm text-black/60">Audience defaults to the member's ward, and is stated plainly before posting. Drafts save automatically if the network drops.</p></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 MESSAGES ============ -->
+<section id="talk" class="bg-white py-24">
+  <div class="mx-auto max-w-[1360px] px-5 sm:px-8">
+    <p class="eyebrow">06 · Messages and calls</p>
+    <h2 class="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">Familiar enough to need no lesson.</h2>
+    <p class="mt-4 max-w-2xl text-black/60">Conversation patterns follow the messaging apps members already use daily, so nobody has to learn them. Safety rules are built into the structure, not bolted on.</p>
+
+    <div class="mt-14 grid justify-items-center gap-x-6 gap-y-16 md:grid-cols-2 xl:grid-cols-4">
+
+      <!-- Chats list -->
+      <figure>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body">
+            <div class="flex items-center justify-between px-4 pt-1"><p class="text-[22px] font-extrabold tracking-tight">Chats</p><i data-lucide="square-pen" class="i"></i></div>
+            <div class="mx-4 mt-3 flex h-10 items-center gap-2 rounded-xl bg-white px-3 text-[12px] text-black/40 ring-1 ring-black/5"><i data-lucide="search" class="i-sm"></i>Search Valiants</div>
+            <ul class="mt-2">
+              <li class="flex items-center gap-3 px-4 py-2.5"><span class="relative"><span class="av av-sand size-11 text-[12px]">AE</span><span class="absolute bottom-0 right-0 size-3 rounded-full bg-leaf ring-2 ring-cream"></span></span><div class="min-w-0 flex-1 leading-tight"><div class="flex justify-between"><p class="text-[13px] font-bold">Amara Eze</p><p class="text-[10px] font-bold text-ember-600">10:24</p></div><p class="mt-0.5 flex items-center gap-1 truncate text-[11px] font-semibold text-black/75"><i data-lucide="mic" class="i-xs text-ember-600"></i>Voice note · 0:14</p></div></li>
+              <li class="flex items-center gap-3 px-4 py-2.5"><span class="av av-maroon size-11 text-[12px]">CO</span><div class="min-w-0 flex-1 leading-tight"><div class="flex justify-between"><p class="text-[13px] font-bold">Chidi Okafor</p><p class="text-[10px] text-black/40">9:02</p></div><p class="mt-0.5 flex items-center gap-1 truncate text-[11px] text-black/50"><i data-lucide="check-check" class="i-xs text-ember-600"></i>Thank you, Captain</p></div></li>
+              <li class="flex items-center gap-3 px-4 py-2.5"><span class="av av-ink size-11 text-[12px]">TA</span><div class="min-w-0 flex-1 leading-tight"><div class="flex justify-between"><p class="text-[13px] font-bold">Tunde Adeyemi</p><p class="text-[10px] text-black/40">Yesterday</p></div><p class="mt-0.5 flex items-center gap-1 truncate text-[11px] text-black/50"><i data-lucide="phone-missed" class="i-xs text-[#C81E1E]"></i>Missed voice call</p></div></li>
+              <li class="flex items-center gap-3 px-4 py-2.5"><span class="av av-ember size-11 text-[12px]">IO</span><div class="min-w-0 flex-1 leading-tight"><div class="flex justify-between"><p class="text-[13px] font-bold">Ifeoma Obi</p><p class="text-[10px] text-black/40">Mon</p></div><p class="mt-0.5 truncate text-[11px] text-black/50">📷 Photo</p></div></li>
+              <li class="flex items-center gap-3 px-4 py-2.5"><span class="av av-sand size-11 text-[12px]">KE</span><div class="min-w-0 flex-1 leading-tight"><div class="flex justify-between"><p class="text-[13px] font-bold">Kelechi Eze</p><p class="text-[10px] text-black/40">Sun</p></div><p class="mt-0.5 truncate text-[11px] text-black/50">Let's get the youth wing involved</p></div></li>
+            </ul>
+          </div>
+          <nav class="tabbar">
+            <span class="tab"><span class="pill"><i data-lucide="house"></i></span>Home</span>
+            <span class="tab"><span class="pill"><i data-lucide="users-round"></i></span>Groups</span>
+            <span class="tab on"><span class="pill"><i data-lucide="messages-square"></i></span>Chats</span>
+            <span class="tab"><span class="pill"><i data-lucide="wallet-cards"></i></span>Wallet</span>
+            <span class="tab"><span class="pill"><i data-lucide="circle-user-round"></i></span>Me</span>
+          </nav>
+          <div class="home-ind" style="background:#1A0F0B"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">I · Chats</p><p class="mt-1 text-sm text-black/60">Unread is shown three ways: bold preview, Ember time and weight, never colour alone. Missed calls are flagged in red.</p></figcaption>
+      </figure>
+
+      <!-- Thread -->
+      <figure>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="flex items-center gap-2.5 border-b border-black/5 bg-white px-3 pb-2.5 pt-1">
+            <i data-lucide="chevron-left" class="i"></i><span class="av av-sand size-8 text-[10px]">AE</span>
+            <div class="flex-1 leading-tight"><p class="text-[12.5px] font-bold">Amara Eze</p><p class="text-[9.5px] font-semibold text-leaf">Online · PU 012</p></div>
+            <i data-lucide="phone" class="i text-ember-700"></i><i data-lucide="video" class="i ml-2 text-ember-700"></i>
+          </div>
+          <div class="body flex flex-col gap-2 px-3 py-3 text-[12px] leading-snug">
+            <p class="mx-auto rounded-full bg-black/5 px-2.5 py-0.5 text-[9.5px] font-bold text-black/45">Today</p>
+            <p class="max-w-[80%] rounded-[18px] rounded-bl-md bg-white px-3 py-2">Are we still meeting at the polling unit on Saturday?</p>
+            <div class="ml-auto max-w-[80%] rounded-[18px] rounded-br-md bg-ember-600 px-3 py-2 text-white">Yes, 10 am. Bring the new registration forms 💪<span class="mt-0.5 flex items-center justify-end gap-0.5 text-[9px] text-white/80">10:22 <i data-lucide="check-check" class="i-xs"></i></span></div>
+            <div class="flex max-w-[80%] items-center gap-2 rounded-[18px] rounded-bl-md bg-white px-2.5 py-2">
+              <span class="grid size-7 place-items-center rounded-full bg-ember-600 text-white"><i data-lucide="play" class="i-xs fill-current"></i></span>
+              <span class="wave flex h-6 flex-1 items-center gap-[2px] text-ember-600"><span style="height:6px"></span><span style="height:10px"></span><span style="height:16px"></span><span style="height:9px"></span><span style="height:18px"></span><span style="height:12px"></span><span style="height:7px" class="!bg-black/25"></span><span style="height:14px" class="!bg-black/25"></span><span style="height:10px" class="!bg-black/25"></span><span style="height:16px" class="!bg-black/25"></span><span style="height:8px" class="!bg-black/25"></span><span style="height:11px" class="!bg-black/25"></span><span style="height:6px" class="!bg-black/25"></span><span style="height:13px" class="!bg-black/25"></span></span>
+              <span class="text-[9.5px] font-semibold text-black/45">0:14</span>
+            </div>
+            <div class="max-w-[80%] overflow-hidden rounded-[18px] rounded-bl-md bg-white p-1"><div class="flex items-center gap-2 rounded-[14px] bg-cream p-2.5"><span class="grid size-8 place-items-center rounded-lg bg-[#C81E1E] text-[8px] font-black text-white">PDF</span><div class="leading-tight"><p class="text-[11px] font-bold">Registration form.pdf</p><p class="text-[9.5px] text-black/45">186 KB</p></div></div></div>
+            <p class="mx-auto flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[10px] font-semibold text-black/55"><i data-lucide="phone" class="i-xs text-leaf"></i>Voice call · 4 min</p>
+          </div>
+          <div class="flex items-center gap-2 border-t border-black/5 bg-white px-3 py-2.5">
+            <i data-lucide="plus" class="i text-black/50"></i>
+            <span class="flex-1 rounded-full bg-cream px-3.5 py-2.5 text-[11.5px] text-black/40">Message</span>
+            <span class="grid size-10 place-items-center rounded-full bg-ember-600 text-white"><i data-lucide="mic" class="i"></i></span>
+          </div>
+          <div class="home-ind" style="background:#1A0F0B;margin-top:2px"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">J · Conversation</p><p class="mt-1 text-sm text-black/60">The send button is a mic until there is text, because voice notes are the most used message type. Hold to record, slide to cancel.</p></figcaption>
+      </figure>
+
+      <!-- Call safety -->
+      <figure>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body relative">
+            <div class="px-4 opacity-40">
+              <div class="flex items-center gap-2.5 pt-1"><i data-lucide="chevron-left" class="i"></i><span class="av av-ink size-8 text-[10px]">BA</span><p class="flex-1 text-[12.5px] font-bold">Bello Abubakar</p><i data-lucide="phone" class="i"></i></div>
+              <p class="mt-10 text-center text-[11px] text-black/50">No messages yet</p>
+            </div>
+            <div class="absolute inset-0 bg-ink/40"></div>
+            <div class="absolute inset-x-0 bottom-0 rounded-t-[28px] bg-white px-5 pb-4 pt-3 shadow-[0_-20px_40px_-12px_rgba(18,7,5,.3)]">
+              <span class="mx-auto block h-1 w-10 rounded-full bg-black/15"></span>
+              <span class="mt-5 grid size-12 place-items-center rounded-2xl bg-ember-100 text-ember-700"><i data-lucide="shield-check" class="size-6"></i></span>
+              <p class="mt-4 text-[18px] font-extrabold leading-tight tracking-tight">Say hello first</p>
+              <p class="mt-1.5 text-[12px] leading-snug text-black/60">Calls open once you and Bello have both sent a message. It keeps every Valiant safe from unwanted calls.</p>
+              <div class="mt-5 flex h-[48px] items-center justify-center rounded-full bg-ember-600 text-[13.5px] font-extrabold text-white">Send a message</div>
+              <div class="mt-2 flex h-[44px] items-center justify-center text-[12.5px] font-bold text-black/60">Not now</div>
+            </div>
+          </div>
+          <div class="home-ind" style="background:#1A0F0B"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">K · Safety, explained</p><p class="mt-1 text-sm text-black/60">Rules are explained when they apply, in friendly words, with the way forward as the main button. Never a dead end.</p></figcaption>
+      </figure>
+
+      <!-- Incoming call -->
+      <figure>
+        <div class="phone"><div class="screen dark">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body relative flex flex-col items-center px-6">
+            <div class="absolute inset-0" style="background:radial-gradient(60% 40% at 50% 30%,rgba(247,148,29,.35),transparent 70%)"></div>
+            <p class="relative mt-10 text-[11px] font-semibold text-white/55">Valiant voice call</p>
+            <span class="relative mt-6 rounded-full p-2 ring-1 ring-ember/40"><span class="block rounded-full p-2 ring-1 ring-ember/70"><span class="av av-sand size-24 text-[26px]">AE</span></span></span>
+            <p class="relative mt-6 text-[24px] font-extrabold tracking-tight">Amara Eze</p>
+            <p class="relative mt-1 text-[12px] text-white/55">PU 012 · Ward 04, Okpuno</p>
+            <div class="relative mt-6 flex gap-2">
+              <span class="rounded-full bg-white/10 px-3 py-1.5 text-[10.5px] font-semibold">On my way 🏃</span>
+              <span class="rounded-full bg-white/10 px-3 py-1.5 text-[10.5px] font-semibold">Call you back</span>
+            </div>
+            <div class="relative mt-auto mb-6 flex w-full items-start justify-around">
+              <div class="text-center"><span class="grid size-16 place-items-center rounded-full bg-[#C81E1E]"><i data-lucide="phone-off" class="size-6"></i></span><p class="mt-2 text-[11px] font-semibold text-white/70">Decline</p></div>
+              <div class="text-center"><span class="grid size-16 place-items-center rounded-full bg-leaf"><i data-lucide="phone" class="size-6"></i></span><p class="mt-2 text-[11px] font-semibold text-white/70">Accept</p></div>
+            </div>
+          </div>
+          <div class="home-ind"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">L · Incoming call</p><p class="mt-1 text-sm text-black/60">The caller's ward is shown so members know it is a local Valiant. Quick replies let them decline politely.</p></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 MONEY ============ -->
+<section id="money" class="py-24">
+  <div class="mx-auto max-w-[1360px] px-5 sm:px-8">
+    <p class="eyebrow">07 · Wallet and dues</p>
+    <h2 class="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">Every Naira, visible. Every share, accounted for.</h2>
+
+    <div class="mt-14 grid justify-items-center gap-x-6 gap-y-16 md:grid-cols-2 xl:grid-cols-4">
+
+      <!-- Wallet -->
+      <figure>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body">
+            <div class="flex items-center justify-between px-4 pt-1"><p class="text-[22px] font-extrabold tracking-tight">Wallet</p><i data-lucide="eye" class="i"></i></div>
+            <div class="relative mx-3 mt-3 overflow-hidden rounded-[22px] bg-ink p-4 text-white">
+              <div class="absolute -right-10 -top-10 size-40 rounded-full bg-ember/40 blur-2xl"></div>
+              <p class="relative text-[10.5px] font-semibold text-white/60">Available balance</p>
+              <p class="relative mt-0.5 text-[28px] font-black tracking-tight">₦24,500<span class="text-[16px] text-white/50">.00</span></p>
+              <div class="relative mt-3 flex items-center justify-between rounded-xl bg-white/[0.08] px-3 py-2"><div class="leading-tight"><p class="text-[9px] text-white/50">Your account · Wema Bank</p><p class="text-[13px] font-bold tracking-wider">8012 345 678</p></div><span class="flex items-center gap-1 text-[10px] font-bold text-ember"><i data-lucide="copy" class="i-xs"></i>Copy</span></div>
+              <div class="relative mt-3 grid grid-cols-2 gap-2">
+                <span class="flex h-10 items-center justify-center gap-1 rounded-full bg-ember text-[12px] font-extrabold text-ink"><i data-lucide="plus" class="i-sm"></i>Add money</span>
+                <span class="flex h-10 items-center justify-center gap-1 rounded-full bg-white/10 text-[12px] font-extrabold"><i data-lucide="arrow-up-right" class="i-sm"></i>Withdraw</span>
+              </div>
+            </div>
+            <div class="mx-3 mt-2.5 rounded-[18px] bg-white p-3">
+              <div class="flex items-center justify-between"><p class="text-[12.5px] font-bold">October dues</p><span class="rounded-full bg-ember-100 px-2 py-0.5 text-[9.5px] font-bold text-ember-700">Due in 3 days</span></div>
+              <div class="mt-2 flex items-center justify-between"><p class="text-[11px] text-black/55">₦2,000 · Regular member</p><span class="rounded-full bg-ember-600 px-3 py-1.5 text-[11px] font-extrabold text-white">Pay now</span></div>
+            </div>
+            <div class="flex items-center justify-between px-4 pb-1.5 pt-4"><p class="cap">Recent</p><p class="text-[10.5px] font-bold text-ember-700">See all</p></div>
+            <ul class="mx-3 divide-y divide-black/5 rounded-[18px] bg-white">
+              <li class="flex items-center gap-2.5 px-3 py-2.5"><span class="grid size-8 place-items-center rounded-full bg-leaf-50 text-leaf"><i data-lucide="arrow-down-left" class="i-sm"></i></span><div class="flex-1 leading-tight"><p class="text-[11.5px] font-bold">Bank transfer in</p><p class="text-[9.5px] text-black/45">Today, 08:12</p></div><span class="text-[12px] font-extrabold text-leaf">+₦10,000</span></li>
+              <li class="flex items-center gap-2.5 px-3 py-2.5"><span class="grid size-8 place-items-center rounded-full bg-ember-50 text-ember-700"><i data-lucide="award" class="i-sm"></i></span><div class="flex-1 leading-tight"><p class="text-[11.5px] font-bold">Mobilizer reward</p><p class="text-[9.5px] text-black/45">20 referrals</p></div><span class="text-[12px] font-extrabold text-leaf">+₦5,000</span></li>
+              <li class="flex items-center gap-2.5 px-3 py-2.5"><span class="grid size-8 place-items-center rounded-full bg-cream text-black/70"><i data-lucide="landmark" class="i-sm"></i></span><div class="flex-1 leading-tight"><p class="text-[11.5px] font-bold">September dues</p><p class="text-[9.5px] text-black/45">28 Sep</p></div><span class="text-[12px] font-extrabold">-₦2,000</span></li>
+            </ul>
+          </div>
+          <nav class="tabbar">
+            <span class="tab"><span class="pill"><i data-lucide="house"></i></span>Home</span>
+            <span class="tab"><span class="pill"><i data-lucide="users-round"></i></span>Groups</span>
+            <span class="tab"><span class="pill"><i data-lucide="messages-square"></i></span>Chats</span>
+            <span class="tab on"><span class="pill"><i data-lucide="wallet-cards"></i></span>Wallet</span>
+            <span class="tab"><span class="pill"><i data-lucide="circle-user-round"></i></span>Me</span>
+          </nav>
+          <div class="home-ind" style="background:#1A0F0B"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">M · Wallet</p><p class="mt-1 text-sm text-black/60">The personal account number is the hero after the balance: bank transfer is how Nigerians top up. The eye icon hides amounts in public.</p></figcaption>
+      </figure>
+
+      <!-- Pay dues sheet -->
+      <figure>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body relative">
+            <div class="absolute inset-0 bg-ink/45"></div>
+            <div class="absolute inset-x-0 bottom-0 rounded-t-[28px] bg-white px-5 pb-4 pt-3">
+              <span class="mx-auto block h-1 w-10 rounded-full bg-black/15"></span>
+              <p class="mt-4 text-center text-[11px] font-semibold text-black/50">October dues</p>
+              <p class="text-center text-[34px] font-black tracking-tight">₦2,000</p>
+              <p class="cap mt-4">Where your ₦2,000 goes</p>
+              <div class="mt-2 flex h-2.5 overflow-hidden rounded-full"><span class="w-1/2 bg-ember"></span><span class="w-1/5 bg-ember-700"></span><span class="w-1/5 bg-maroon-600"></span><span class="w-[10%] bg-ink"></span></div>
+              <ul class="mt-3 space-y-1.5 text-[11.5px]">
+                <li class="flex items-center gap-2"><span class="size-2.5 rounded-sm bg-ember"></span><span class="flex-1">Ward 04</span><span class="text-black/45">50%</span><b class="w-14 text-right">₦1,000</b></li>
+                <li class="flex items-center gap-2"><span class="size-2.5 rounded-sm bg-ember-700"></span><span class="flex-1">Awka South LGA</span><span class="text-black/45">20%</span><b class="w-14 text-right">₦400</b></li>
+                <li class="flex items-center gap-2"><span class="size-2.5 rounded-sm bg-maroon-600"></span><span class="flex-1">Anambra State</span><span class="text-black/45">20%</span><b class="w-14 text-right">₦400</b></li>
+                <li class="flex items-center gap-2"><span class="size-2.5 rounded-sm bg-ink"></span><span class="flex-1">National</span><span class="text-black/45">10%</span><b class="w-14 text-right">₦200</b></li>
+              </ul>
+              <div class="mt-4 flex items-center justify-between rounded-xl bg-cream px-3 py-2.5 text-[11px]"><span class="flex items-center gap-2"><i data-lucide="wallet-cards" class="i-sm"></i>From wallet</span><b>₦24,500 → ₦22,500</b></div>
+              <div class="relative mt-4 h-[52px] overflow-hidden rounded-full bg-ember-600">
+                <span class="absolute inset-y-0 left-0 w-[62%] rounded-full bg-maroon-600"></span>
+                <span class="relative flex h-full items-center justify-center gap-2 text-[13.5px] font-extrabold text-white"><i data-lucide="fingerprint" class="i"></i>Hold to pay</span>
+              </div>
+              <p class="mt-2 text-center text-[10px] text-black/45">Charged once a month, never twice.</p>
+            </div>
+          </div>
+          <div class="home-ind" style="background:#1A0F0B"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">N · Pay dues</p><p class="mt-1 text-sm text-black/60">The 50/20/20/10 split is shown in Naira, not just percent, before the member commits. Hold to pay fills over 0.8s, which stops accidental payments.</p></figcaption>
+      </figure>
+
+      <!-- Receipt -->
+      <figure>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body flex flex-col px-5">
+            <div class="flex justify-end pt-1"><i data-lucide="x" class="i"></i></div>
+            <div class="mt-4 flex flex-col items-center text-center">
+              <span class="relative grid size-16 place-items-center rounded-full bg-leaf text-white"><i data-lucide="check" class="size-8" style="stroke-width:3"></i>
+                <span class="absolute -left-3 top-0 size-2 rotate-12 rounded-sm bg-ember"></span><span class="absolute -right-4 top-3 size-1.5 rounded-full bg-maroon"></span><span class="absolute -right-2 -bottom-1 size-2 -rotate-12 rounded-sm bg-ember-400"></span><span class="absolute -left-4 bottom-2 size-1.5 rounded-full bg-ember-600"></span></span>
+              <p class="mt-5 text-[22px] font-extrabold tracking-tight">Dues paid. Thank you.</p>
+              <p class="mt-1 text-[12px] text-black/55">You're up to date until 28 November.</p>
+            </div>
+            <div class="mt-6 rounded-[20px] bg-white p-4">
+              <div class="flex justify-between text-[11.5px]"><span class="text-black/50">Amount</span><b>₦2,000.00</b></div>
+              <div class="mt-2 flex justify-between text-[11.5px]"><span class="text-black/50">Period</span><b>October 2026</b></div>
+              <div class="mt-2 flex justify-between text-[11.5px]"><span class="text-black/50">Reference</span><b class="font-mono text-[10.5px]">VLT 7F3A 91C2</b></div>
+              <div class="my-3 border-t border-dashed border-black/15"></div>
+              <p class="text-[11px] leading-snug text-black/60">Ward 04 received ₦1,000. Its treasury has raised <b class="text-ink">₦428,000</b> this year from 214 members.</p>
+            </div>
+            <div class="mt-3 flex items-center gap-2 rounded-2xl bg-ember-50 p-3"><i data-lucide="flame" class="i-sm shrink-0 text-ember-600"></i><p class="text-[11px] font-semibold text-maroon">6 months in a row. Keep the streak going!</p></div>
+            <div class="mt-auto grid grid-cols-2 gap-2 pb-2">
+              <span class="flex h-[48px] items-center justify-center gap-1.5 rounded-full bg-white text-[12.5px] font-extrabold ring-1 ring-black/15"><i data-lucide="download" class="i-sm"></i>Receipt</span>
+              <span class="flex h-[48px] items-center justify-center rounded-full bg-ink text-[12.5px] font-extrabold text-white">Done</span>
+            </div>
+          </div>
+          <div class="home-ind" style="background:#1A0F0B"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">O · Receipt</p><p class="mt-1 text-sm text-black/60">Paying is connected to impact: the member sees what their ward's treasury has achieved. A streak gently rewards consistency.</p></figcaption>
+      </figure>
+
+      <!-- Coordinator console (mobile) -->
+      <figure>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body">
+            <div class="flex items-center justify-between px-4 pt-1"><div class="leading-tight"><p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-ember-700">Ward Captain</p><p class="text-[20px] font-extrabold tracking-tight">Ward 04</p></div><span class="rounded-full bg-ink px-2.5 py-1 text-[10px] font-bold text-white">Console</span></div>
+            <div class="mx-3 mt-3 grid grid-cols-2 gap-2">
+              <div class="rounded-[18px] bg-white p-3"><p class="text-[10px] text-black/50">Members</p><p class="text-[20px] font-black">214</p><p class="text-[10px] font-bold text-leaf">+32 this week</p></div>
+              <div class="rounded-[18px] bg-white p-3"><p class="text-[10px] text-black/50">Dues paid</p><p class="text-[20px] font-black">71%</p><p class="text-[10px] font-bold text-ember-700">62 still due</p></div>
+            </div>
+            <div class="mx-3 mt-2 rounded-[18px] bg-white p-3">
+              <p class="text-[10px] text-black/50">Ward treasury</p>
+              <p class="text-[18px] font-black">₦428,000</p>
+              <div class="mt-2 flex h-10 items-end gap-1">
+                <span class="flex-1 rounded-t bg-ember-100" style="height:30%"></span><span class="flex-1 rounded-t bg-ember-100" style="height:45%"></span><span class="flex-1 rounded-t bg-ember-100" style="height:40%"></span><span class="flex-1 rounded-t bg-ember-100" style="height:60%"></span><span class="flex-1 rounded-t bg-ember-100" style="height:70%"></span><span class="flex-1 rounded-t bg-ember-600" style="height:92%"></span>
+              </div>
+              <div class="mt-1 flex justify-between text-[8.5px] text-black/40"><span>May</span><span>Oct</span></div>
+            </div>
+            <p class="cap px-4 pb-1.5 pt-4">Top recruiters</p>
+            <ul class="mx-3 divide-y divide-black/5 rounded-[18px] bg-white">
+              <li class="flex items-center gap-2.5 px-3 py-2"><span class="w-3 text-[11px] font-black text-ember-700">1</span><span class="av av-ember size-7 text-[9px]">NU</span><p class="flex-1 text-[11.5px] font-bold">Ngozi Udeh</p><span class="text-[11px] font-extrabold">23</span></li>
+              <li class="flex items-center gap-2.5 px-3 py-2"><span class="w-3 text-[11px] font-black text-black/40">2</span><span class="av av-sand size-7 text-[9px]">AE</span><p class="flex-1 text-[11.5px] font-bold">Amara Eze</p><span class="text-[11px] font-extrabold">17</span></li>
+            </ul>
+            <div class="mx-3 mt-2.5 flex h-11 items-center justify-center gap-1.5 rounded-full bg-ink text-[12px] font-extrabold text-white"><i data-lucide="clipboard-pen" class="i-sm"></i>Log field activity</div>
+          </div>
+          <div class="home-ind" style="background:#1A0F0B"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">P · Coordinator console</p><p class="mt-1 text-sm text-black/60">Leaders see the same app with a Console switch. Three numbers that matter, one action that feeds members' timelines.</p></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 08 IDENTITY ============ -->
+<section id="identity" class="bg-ink py-24 text-white">
+  <div class="mx-auto max-w-[1360px] px-5 sm:px-8">
+    <p class="eyebrow">08 · Identity and growth</p>
+    <h2 class="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">A card worth showing. A movement worth sharing.</h2>
+
+    <div class="mt-14 grid justify-items-center gap-x-6 gap-y-16 md:grid-cols-2 xl:grid-cols-4">
+
+      <!-- Me -->
+      <figure>
+        <div class="phone" style="box-shadow:0 0 0 1px rgba(255,255,255,.12)"><div class="screen text-ink">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body">
+            <div class="flex items-center justify-between px-4 pt-1"><p class="text-[22px] font-extrabold tracking-tight">Me</p><i data-lucide="settings" class="i"></i></div>
+            <!-- Member card -->
+            <div class="relative mx-3 mt-3 overflow-hidden rounded-[22px] p-4 text-white" style="background:linear-gradient(135deg,#6A1D05 0%,#3F0D00 55%,#120705 100%)">
+              <div class="absolute -right-8 -top-12 size-44 rounded-full border-[18px] border-ember/25"></div>
+              <div class="relative flex items-start justify-between">
+                <div class="flex items-center gap-2"><span class="grid size-7 place-items-center rounded-lg bg-ember text-[11px] font-black text-maroon">V</span><span class="text-[9px] font-extrabold uppercase tracking-[0.18em] text-white/70">Valiant Member</span></div>
+                <span class="flex items-center gap-1 rounded-full bg-leaf/90 px-2 py-0.5 text-[8.5px] font-bold"><i data-lucide="badge-check" class="size-2.5"></i>Verified</span>
+              </div>
+              <div class="relative mt-4 flex items-end gap-3">
+                <span class="av av-ember size-14 text-[16px] ring-2 ring-white/20">NU</span>
+                <div class="leading-tight"><p class="text-[16px] font-extrabold">Ngozi Udeh</p><p class="mt-0.5 text-[10px] text-white/60">PU 012 · Ward 04 · Awka South</p></div>
+              </div>
+              <div class="relative mt-4 flex items-end justify-between">
+                <div class="leading-tight"><p class="text-[8.5px] uppercase tracking-wider text-white/45">Member code</p><p class="font-mono text-[13px] font-bold tracking-wider">VAL AN 004 1287</p></div>
+                <div class="grid size-12 grid-cols-5 gap-[2px] rounded-md bg-white p-1">
+                  <span class="bg-ink"></span><span class="bg-ink"></span><span></span><span class="bg-ink"></span><span class="bg-ink"></span><span class="bg-ink"></span><span></span><span class="bg-ink"></span><span></span><span></span><span></span><span class="bg-ink"></span><span class="bg-ink"></span><span></span><span class="bg-ink"></span><span class="bg-ink"></span><span></span><span></span><span class="bg-ink"></span><span></span><span class="bg-ink"></span><span class="bg-ink"></span><span></span><span class="bg-ink"></span><span class="bg-ink"></span>
+                </div>
+              </div>
+            </div>
+            <div class="mx-3 mt-2.5 grid grid-cols-3 divide-x divide-black/5 rounded-[18px] bg-white py-3 text-center">
+              <div><p class="text-[16px] font-black">23</p><p class="text-[9.5px] text-black/50">Recruited</p></div>
+              <div><p class="text-[16px] font-black">48</p><p class="text-[9.5px] text-black/50">Posts</p></div>
+              <div><p class="text-[16px] font-black">6</p><p class="text-[9.5px] text-black/50">Month streak</p></div>
+            </div>
+            <ul class="mx-3 mt-2.5 divide-y divide-black/5 rounded-[18px] bg-white text-[12px] font-semibold">
+              <li class="flex items-center gap-3 px-3.5 py-3"><i data-lucide="megaphone" class="i-sm text-ember-700"></i><span class="flex-1">Invite and rewards</span><i data-lucide="chevron-right" class="i-sm text-black/30"></i></li>
+              <li class="flex items-center gap-3 px-3.5 py-3"><i data-lucide="key-round" class="i-sm text-ember-700"></i><span class="flex-1">Set a password</span><span class="rounded-full bg-ember-100 px-2 py-0.5 text-[9px] font-bold text-ember-700">Suggested</span></li>
+              <li class="flex items-center gap-3 px-3.5 py-3"><i data-lucide="languages" class="i-sm text-ember-700"></i><span class="flex-1">Language</span><span class="text-[11px] text-black/45">English</span></li>
+            </ul>
+          </div>
+          <nav class="tabbar">
+            <span class="tab"><span class="pill"><i data-lucide="house"></i></span>Home</span>
+            <span class="tab"><span class="pill"><i data-lucide="users-round"></i></span>Groups</span>
+            <span class="tab"><span class="pill"><i data-lucide="messages-square"></i></span>Chats</span>
+            <span class="tab"><span class="pill"><i data-lucide="wallet-cards"></i></span>Wallet</span>
+            <span class="tab on"><span class="pill"><i data-lucide="circle-user-round"></i></span>Me</span>
+          </nav>
+          <div class="home-ind" style="background:#1A0F0B"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">Q · Me and the member card</p><p class="mt-1 text-sm text-white/60">The card is designed to be screenshotted and shared. Tap it to flip full screen with a scannable code for check in at events.</p></figcaption>
+      </figure>
+
+      <!-- Invite -->
+      <figure>
+        <div class="phone" style="box-shadow:0 0 0 1px rgba(255,255,255,.12)"><div class="screen text-ink">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body px-4">
+            <div class="flex items-center gap-3 pt-1"><i data-lucide="arrow-left" class="i"></i><p class="text-[14px] font-extrabold">Invite and rewards</p></div>
+            <div class="mt-5 text-center">
+              <p class="text-[11px] font-semibold text-black/50">You are a</p>
+              <p class="text-[24px] font-black tracking-tight text-ember-700">Mobilizer</p>
+            </div>
+            <!-- Ring -->
+            <div class="relative mx-auto mt-3 size-[136px]">
+              <svg viewBox="0 0 120 120" class="size-full -rotate-90"><circle cx="60" cy="60" r="52" fill="none" stroke="#FDEBD4" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="#E8590C" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="228.7"/></svg>
+              <div class="absolute inset-0 grid place-items-center text-center leading-tight"><div><p class="text-[28px] font-black">23</p><p class="text-[10px] text-black/50">of 50</p></div></div>
+            </div>
+            <p class="mt-3 text-center text-[12px] leading-snug text-black/65"><b class="text-ink">27 more</b> to become an <b class="text-ink">Organizer</b><br />and earn <b class="text-leaf">₦15,000</b></p>
+            <div class="mt-4 flex items-center justify-between rounded-2xl border-2 border-dashed border-ember/50 bg-ember-50 px-4 py-3">
+              <div class="leading-tight"><p class="text-[9.5px] font-bold uppercase tracking-wider text-black/45">Your code</p><p class="font-mono text-[17px] font-black tracking-[0.12em]">NGOZI23</p></div>
+              <span class="flex items-center gap-1 text-[11px] font-extrabold text-ember-700"><i data-lucide="copy" class="i-sm"></i>Copy</span>
+            </div>
+            <div class="mt-3 flex h-[50px] items-center justify-center gap-2 rounded-full text-[13.5px] font-extrabold text-white" style="background:#128C4A"><i data-lucide="message-circle" class="i"></i>Share on WhatsApp</div>
+            <div class="mt-4 flex justify-between">
+              <div class="flex flex-col items-center"><span class="grid size-8 place-items-center rounded-full bg-ember-600 text-white"><i data-lucide="check" class="i-sm"></i></span><p class="mt-1 text-[8.5px] font-bold">Mobilizer</p></div>
+              <div class="flex flex-col items-center"><span class="grid size-8 place-items-center rounded-full bg-ember-100 text-ember-700 ring-2 ring-ember-600"><i data-lucide="target" class="i-sm"></i></span><p class="mt-1 text-[8.5px] font-bold">Organizer</p></div>
+              <div class="flex flex-col items-center opacity-40"><span class="grid size-8 place-items-center rounded-full bg-black/10"><i data-lucide="shield" class="i-sm"></i></span><p class="mt-1 text-[8.5px] font-bold">Vanguard</p></div>
+              <div class="flex flex-col items-center opacity-40"><span class="grid size-8 place-items-center rounded-full bg-black/10"><i data-lucide="trophy" class="i-sm"></i></span><p class="mt-1 text-[8.5px] font-bold">Champion</p></div>
+              <div class="flex flex-col items-center opacity-40"><span class="grid size-8 place-items-center rounded-full bg-black/10"><i data-lucide="crown" class="i-sm"></i></span><p class="mt-1 text-[8.5px] font-bold">Legend</p></div>
+            </div>
+          </div>
+          <div class="home-ind" style="background:#1A0F0B"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">R · Invite and rewards</p><p class="mt-1 text-sm text-white/60">One goal at a time: the next tier, not the whole ladder. The reward is stated in Naira. WhatsApp share is the primary action.</p></figcaption>
+      </figure>
+
+      <!-- Notifications -->
+      <figure>
+        <div class="phone" style="box-shadow:0 0 0 1px rgba(255,255,255,.12)"><div class="screen text-ink">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body">
+            <div class="flex items-center gap-3 px-4 pt-1"><i data-lucide="arrow-left" class="i"></i><p class="flex-1 text-[14px] font-extrabold">Notifications</p><span class="text-[10.5px] font-bold text-ember-700">Mark all read</span></div>
+            <p class="cap px-4 pb-1.5 pt-4">Needs you</p>
+            <div class="mx-3 rounded-[18px] bg-white p-3 ring-2 ring-ember-600/30">
+              <div class="flex gap-2.5"><span class="grid size-9 shrink-0 place-items-center rounded-full bg-ember-100 text-ember-700"><i data-lucide="calendar-clock" class="i-sm"></i></span><div class="leading-snug"><p class="text-[11.5px]"><b>October dues</b> are due in 3 days.</p><p class="text-[9.5px] text-black/45">₦2,000 · 2h</p></div></div>
+              <div class="mt-2.5 flex gap-2 pl-[46px]"><span class="rounded-full bg-ember-600 px-3 py-1.5 text-[10.5px] font-extrabold text-white">Pay now</span><span class="rounded-full px-3 py-1.5 text-[10.5px] font-bold ring-1 ring-black/15">Remind me</span></div>
+            </div>
+            <p class="cap px-4 pb-1.5 pt-4">Today</p>
+            <ul class="mx-3 divide-y divide-black/5 rounded-[18px] bg-white">
+              <li class="flex gap-2.5 p-3"><span class="relative"><span class="av av-sand size-9 text-[10px]">AO</span><span class="absolute -bottom-0.5 -right-0.5 grid size-4 place-items-center rounded-full bg-leaf text-white ring-2 ring-white"><i data-lucide="user-plus" class="size-2.5"></i></span></span><div class="flex-1 leading-snug"><p class="text-[11.5px]"><b>Ada Okeke</b> joined with your code. 23 recruited!</p><p class="text-[9.5px] text-black/45">35m</p></div><span class="mt-1 size-2 rounded-full bg-ember-600"></span></li>
+              <li class="flex gap-2.5 p-3"><span class="relative"><span class="av av-maroon size-9 text-[10px]">CO</span><span class="absolute -bottom-0.5 -right-0.5 grid size-4 place-items-center rounded-full bg-ember-600 text-white ring-2 ring-white"><i data-lucide="pin" class="size-2.5"></i></span></span><div class="flex-1 leading-snug"><p class="text-[11.5px]"><b>Ward Captain</b> pinned an event: Voter education walk.</p><p class="text-[9.5px] text-black/45">1h</p></div><span class="mt-1 size-2 rounded-full bg-ember-600"></span></li>
+              <li class="flex gap-2.5 p-3"><span class="relative"><span class="av av-ink size-9 text-[10px]">TA</span><span class="absolute -bottom-0.5 -right-0.5 grid size-4 place-items-center rounded-full bg-[#E8590C] text-white ring-2 ring-white"><i data-lucide="heart" class="size-2.5 fill-current"></i></span></span><div class="flex-1 leading-snug"><p class="text-[11.5px]"><b>Tunde</b> and 41 others liked your post.</p><p class="text-[9.5px] text-black/45">3h</p></div></li>
+            </ul>
+            <p class="cap px-4 pb-1.5 pt-4">Earlier</p>
+            <ul class="mx-3 rounded-[18px] bg-white"><li class="flex gap-2.5 p-3"><span class="grid size-9 place-items-center rounded-full bg-leaf-50 text-leaf"><i data-lucide="award" class="i-sm"></i></span><div class="flex-1 leading-snug"><p class="text-[11.5px]">You reached <b>Mobilizer</b>. ₦5,000 is in your wallet.</p><p class="text-[9.5px] text-black/45">Mon</p></div></li></ul>
+          </div>
+          <div class="home-ind" style="background:#1A0F0B"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">S · Notifications</p><p class="mt-1 text-sm text-white/60">Actionable items rise to "Needs you" and can be completed in place. Social noise is grouped ("and 41 others").</p></figcaption>
+      </figure>
+
+      <!-- Dark mode -->
+      <figure>
+        <div class="phone" style="box-shadow:0 0 0 1px rgba(255,255,255,.12)"><div class="screen dark" style="background:#0E0604">
+          <div class="status"><span>9:41</span><span class="island"></span><span class="flex items-center gap-1"><i data-lucide="signal" class="i-sm"></i><i data-lucide="battery-full" class="i-sm"></i></span></div>
+          <div class="body">
+            <div class="flex items-center justify-between px-4 pt-1">
+              <div class="flex items-center gap-2"><span class="av av-ember size-8 text-[11px]">NU</span><div class="leading-tight"><p class="text-[10px] text-white/50">Good evening</p><p class="text-[13px] font-extrabold">Ngozi</p></div></div>
+              <div class="flex items-center gap-3"><i data-lucide="search" class="i"></i><i data-lucide="bell" class="i"></i></div>
+            </div>
+            <div class="mt-3 flex gap-1.5 px-4">
+              <span class="rounded-full bg-ember px-3 py-1.5 text-[11px] font-bold text-ink">My ward</span>
+              <span class="rounded-full bg-white/[0.07] px-3 py-1.5 text-[11px] font-bold">Anambra</span>
+              <span class="rounded-full bg-white/[0.07] px-3 py-1.5 text-[11px] font-bold">Nigeria</span>
+            </div>
+            <article class="mx-3 mt-3 rounded-[18px] bg-[#1C110D] p-3 ring-1 ring-white/[0.06]">
+              <header class="flex items-center gap-2"><span class="av av-maroon size-8 text-[10px] ring-1 ring-white/15">CO</span><div class="flex-1 leading-tight"><p class="flex items-center gap-1 text-[12px] font-bold">Chidi Okafor <i data-lucide="badge-check" class="i-xs text-ember"></i></p><p class="text-[10px] text-white/45">Ward Captain · 2h</p></div></header>
+              <p class="mt-2 text-[12px] leading-snug text-white/85">Thirty two new Valiants registered at PU 012 this morning. Courage to lead!</p>
+              <div class="mt-2 h-[118px] overflow-hidden rounded-xl"><img src="../../public/images/gallery/g05.jpg" alt="" class="h-full w-full object-cover opacity-90" /></div>
+              <footer class="mt-2.5 flex items-center gap-4 text-[11px] font-bold text-white/55"><span class="flex items-center gap-1 text-ember"><i data-lucide="heart" class="i-sm fill-current"></i>128</span><span class="flex items-center gap-1"><i data-lucide="message-circle" class="i-sm"></i>24</span><span class="flex items-center gap-1"><i data-lucide="share-2" class="i-sm"></i>Share</span></footer>
+            </article>
+            <div class="mx-3 mt-2.5 rounded-[18px] bg-[#1C110D] p-3 ring-1 ring-white/[0.06]"><p class="text-[9px] font-extrabold uppercase tracking-[0.14em] text-ember">Field report · LGA Coordinator</p><p class="mt-1.5 text-[11.5px] leading-snug text-white/75">Voter education outreach across six wards this weekend.</p></div>
+          </div>
+          <nav class="tabbar" style="background:rgba(14,6,4,.92);border-color:rgba(255,255,255,.06)">
+            <span class="tab on" style="color:#F7941D"><span class="pill" style="background:rgba(247,148,29,.16)"><i data-lucide="house"></i></span>Home</span>
+            <span class="tab" style="color:rgba(255,255,255,.45)"><span class="pill"><i data-lucide="users-round"></i></span>Groups</span>
+            <span class="tab" style="color:rgba(255,255,255,.45)"><span class="pill"><i data-lucide="messages-square"></i></span>Chats</span>
+            <span class="tab" style="color:rgba(255,255,255,.45)"><span class="pill"><i data-lucide="wallet-cards"></i></span>Wallet</span>
+            <span class="tab" style="color:rgba(255,255,255,.45)"><span class="pill"><i data-lucide="circle-user-round"></i></span>Me</span>
+          </nav>
+          <div class="home-ind"></div>
+        </div></div>
+        <figcaption class="mt-6 max-w-[300px]"><p class="font-extrabold">T · Dark mode</p><p class="mt-1 text-sm text-white/60">Surfaces are warm browns, not grey, so the brand still feels like Valiant at night. In dark mode, bright Ember can carry text and active states.</p></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 09 STATES ============ -->
+<section id="states" class="mx-auto max-w-[1360px] px-5 py-24 sm:px-8">
+  <p class="eyebrow">09 · States</p>
+  <h2 class="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">Designed for bad networks and first days.</h2>
+  <div class="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+    <div class="rounded-3xl bg-white p-6 ring-1 ring-black/5">
+      <p class="cap">Loading</p>
+      <div class="mt-5 space-y-3">
+        <div class="flex items-center gap-3"><span class="size-9 animate-pulse rounded-full bg-cream-200"></span><div class="flex-1 space-y-1.5"><span class="block h-2.5 w-2/3 animate-pulse rounded bg-cream-200"></span><span class="block h-2 w-1/3 animate-pulse rounded bg-cream-200"></span></div></div>
+        <span class="block h-20 animate-pulse rounded-xl bg-cream-200"></span>
+      </div>
+      <p class="mt-5 text-sm text-black/60">Skeletons match the real layout, so nothing jumps. Cached content shows first; new posts slide in with a "3 new" pill.</p>
+    </div>
+    <div class="rounded-3xl bg-white p-6 ring-1 ring-black/5">
+      <p class="cap">Offline</p>
+      <div class="mt-5 flex items-center gap-2 rounded-xl bg-ink px-3 py-2.5 text-[12px] font-semibold text-white"><i data-lucide="wifi-off" class="i-sm text-ember"></i>You're offline. Messages will send when you reconnect.</div>
+      <div class="mt-3 ml-auto w-fit rounded-2xl rounded-br-md bg-ember-600/60 px-3 py-2 text-[12px] text-white">See you at 10 <i data-lucide="clock" class="inline i-xs"></i></div>
+      <p class="mt-5 text-sm text-black/60">Nothing is lost. Queued messages show a clock, then ticks once delivered.</p>
+    </div>
+    <div class="rounded-3xl bg-white p-6 ring-1 ring-black/5">
+      <p class="cap">Empty</p>
+      <div class="mt-5 flex flex-col items-center text-center"><span class="grid size-12 place-items-center rounded-2xl bg-ember-100 text-ember-700"><i data-lucide="messages-square" class="i"></i></span><p class="mt-3 text-[14px] font-extrabold">No chats yet</p><p class="mt-1 text-[12px] text-black/55">38 Valiants share your polling unit.</p><span class="mt-3 rounded-full bg-ember-600 px-4 py-2 text-[12px] font-extrabold text-white">Say hello</span></div>
+      <p class="mt-5 text-sm text-black/60">Every empty state points to the next useful action, usually a local one.</p>
+    </div>
+    <div class="rounded-3xl bg-white p-6 ring-1 ring-black/5">
+      <p class="cap">Error</p>
+      <div class="mt-5 rounded-2xl bg-[#FDE8E8] p-3.5"><p class="flex items-center gap-1.5 text-[12.5px] font-bold text-[#C81E1E]"><i data-lucide="circle-alert" class="i-sm"></i>Payment not confirmed yet</p><p class="mt-1 text-[11.5px] leading-snug text-black/65">Your bank hasn't confirmed. No money has left your wallet. We'll update you in a few minutes.</p></div>
+      <p class="mt-5 text-sm text-black/60">Errors say what happened, what it means for the member's money, and what happens next. Never a code.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10 A11Y ============ -->
+<section id="a11y" class="bg-white py-24">
+  <div class="mx-auto max-w-[1360px] px-5 sm:px-8">
+    <p class="eyebrow">10 · Accessibility and inclusion</p>
+    <h2 class="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">Built for every Valiant.</h2>
+    <div class="mt-12 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="note"><p class="font-extrabold">Contrast AA or better</p><p class="mt-1 text-sm text-black/60">All body text meets 4.5:1. Ember is used for fills and large text; Ember Deep for small text.</p></div>
+      <div class="note"><p class="font-extrabold">Large touch targets</p><p class="mt-1 text-sm text-black/60">Minimum 44 by 44 points; primary buttons are 52 tall and sit in the bottom third, within thumb reach.</p></div>
+      <div class="note"><p class="font-extrabold">Text scales to 200%</p><p class="mt-1 text-sm text-black/60">Layouts reflow instead of truncating. Balances and codes never get cut off.</p></div>
+      <div class="note"><p class="font-extrabold">Screen readers</p><p class="mt-1 text-sm text-black/60">Every icon button has a label. Amounts read as "two thousand naira", not "N 2 0 0 0".</p></div>
+      <div class="note"><p class="font-extrabold">Five languages</p><p class="mt-1 text-sm text-black/60">English, Igbo, Yorùbá, Hausa and Pidgin. Layouts allow 40% longer strings.</p></div>
+      <div class="note"><p class="font-extrabold">Low end devices</p><p class="mt-1 text-sm text-black/60">Targets 2 GB RAM Android phones and 3G. App under 25 MB; images served as compressed WebP.</p></div>
+      <div class="note"><p class="font-extrabold">Voice first options</p><p class="mt-1 text-sm text-black/60">Voice notes in chats and posts serve members who prefer speaking to typing.</p></div>
+      <div class="note"><p class="font-extrabold">Never colour alone</p><p class="mt-1 text-sm text-black/60">Status always pairs colour with an icon or a word: Up to date, Due, Overdue.</p></div>
+      <div class="note"><p class="font-extrabold">Reduced motion</p><p class="mt-1 text-sm text-black/60">Celebrations, pulses and slides are replaced by simple fades when the setting is on.</p></div>
+    </div>
+
+    <div class="mt-20 rounded-[32px] bg-ink p-8 text-white sm:p-12">
+      <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-ember">Measuring success</p>
+      <div class="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div><p class="text-4xl font-black text-ember">80%</p><p class="mt-2 text-sm text-white/65">of people who start registration finish it</p></div>
+        <div><p class="text-4xl font-black text-ember">&lt; 3 min</p><p class="mt-2 text-sm text-white/65">from Welcome to first view of their ward</p></div>
+        <div><p class="text-4xl font-black text-ember">2 taps</p><p class="mt-2 text-sm text-white/65">from a dues reminder to a paid receipt</p></div>
+        <div><p class="text-4xl font-black text-ember">60%</p><p class="mt-2 text-sm text-white/65">of members open the app weekly</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="bg-cream py-10 text-center text-xs text-black/45">
+  The Valiant Movement · App UI and UX design file · People, figures and balances shown are examples, not real members.
+</footer>
+
+<script>
+  lucide.createIcons();
+</script>
+</body>
+</html>

@@ -1,18 +1,14 @@
-import { isEmail, json, normalisePhone, rateLimited, save, text } from "@/lib/submissions";
+import { isEmail, json, normalisePhone, rateLimited, readJson, save, text } from "@/lib/submissions";
 
 const TOPICS = ["General enquiry", "Membership", "Partnership", "Media & press", "Volunteering", "Other"];
 
 export async function POST(request) {
-  if (rateLimited(request)) {
+  if (await rateLimited(request)) {
     return json({ error: "Too many messages. Please wait a few minutes and try again." }, 429);
   }
 
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: "We could not read that message." }, 400);
-  }
+  const body = await readJson(request);
+  if (!body) return json({ error: "We could not read that message." }, 400);
   if (text(body.company)) return json({ ok: true });
 
   const message = {
