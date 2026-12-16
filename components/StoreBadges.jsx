@@ -20,6 +20,17 @@ function PlayLogo(props) {
   );
 }
 
+function AndroidLogo(props) {
+  return (
+    <svg viewBox="0 0 24 24" fill="#3DDC84" aria-hidden {...props}>
+      <path d="M17.6 9.48 19.44 6.3a.38.38 0 0 0-.66-.38l-1.87 3.23a11.43 11.43 0 0 0-9.82 0L5.22 5.92a.38.38 0 1 0-.66.38L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52ZM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Z" />
+    </svg>
+  );
+}
+
+/** Until Google Play is live, Android phones install the app directly. */
+const ANDROID = { Logo: AndroidLogo, top: "Download for", name: "Android", label: "Download the Valiant App for Android", url: "/download/android" };
+
 const STORES = [
   { key: "appStore", Logo: AppleLogo, top: "Download on the", name: "App Store", label: "Download the Valiant App on the App Store" },
   { key: "playStore", Logo: PlayLogo, top: "Get it on", name: "Google Play", label: "Get the Valiant App on Google Play" },
@@ -31,12 +42,13 @@ const STORES = [
  * `tone` is "dark" (black badges, for light sections) or "light" (white badges).
  */
 export default function StoreBadges({ tone = "dark", className, note = true }) {
-  const live = STORES.filter((s) => site.links[s.key]);
+  const stores = STORES.map((s) => (s.key === "playStore" && !site.links.playStore && site.links.androidApk ? { ...s, ...ANDROID } : { ...s, url: site.links[s.key] }));
+  const live = stores.filter((s) => s.url);
+  const direct = stores.some((s) => s.url === ANDROID.url);
   return (
     <div className={className}>
       <div className="flex flex-wrap gap-3 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2.5">
-        {STORES.map(({ key, Logo, top, name, label }) => {
-          const url = site.links[key];
+        {stores.map(({ key, Logo, top, name, label, url }) => {
           // Live: a solid badge. Not live yet: an outline, so it reads as "soon", not as broken.
           const classes = clsx(
             "inline-flex h-[60px] items-center gap-3 rounded-2xl px-5 transition-transform duration-300 sm:min-w-[188px] max-sm:h-14 max-sm:gap-2.5 max-sm:px-3.5",
@@ -58,7 +70,7 @@ export default function StoreBadges({ tone = "dark", className, note = true }) {
             </>
           );
           return url ? (
-            <a key={key} href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className={classes}>
+            <a key={key} href={url} {...(url.startsWith("/") ? {} : { target: "_blank", rel: "noopener noreferrer" })} aria-label={label} className={classes}>
               {body}
             </a>
           ) : (
@@ -68,6 +80,11 @@ export default function StoreBadges({ tone = "dark", className, note = true }) {
           );
         })}
       </div>
+      {note && direct && (
+        <p className={clsx("mt-4 max-w-md text-sm", tone === "dark" ? "text-stone" : "text-white/60")}>
+          On Android, tap Install on the page that opens. If your phone asks, allow installs from your browser. On iPhone, the App Store version is coming soon.
+        </p>
+      )}
       {note && !live.length && (
         <p className={clsx("mt-4 max-w-md text-sm", tone === "dark" ? "text-stone" : "text-white/60")}>
           The app opens soon on the App Store and Google Play. Register now, and sign in with the same phone number the day it opens.
