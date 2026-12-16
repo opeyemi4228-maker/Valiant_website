@@ -1,6 +1,9 @@
 import { audit, authorize } from "@/lib/admin/auth";
 import { listChoirs, listMembers, listMessages } from "@/lib/admin/data";
 import { MEMBER_STATUSES } from "@/lib/admin/roles";
+import { listDuesPayers, listTransactions } from "@/lib/admin/platform";
+
+const naira = (kobo) => (Number(kobo ?? 0) / 100).toFixed(2);
 
 const KINDS = {
   members: {
@@ -45,6 +48,39 @@ const KINDS = {
       ["Received", "receivedAt"],
       ["Handled", "handledAt"],
       ["Handled by", "handler"],
+    ],
+  },
+  transactions: {
+    permission: "money.view",
+    load: (admin, params) => listTransactions({ kind: params.get("kind") ?? "", status: params.get("status") ?? "", q: params.get("q") ?? "" }, { all: true }),
+    columns: [
+      ["When", "at"],
+      ["Kind", "kind"],
+      ["Amount (NGN)", (r) => naira(r.amount)],
+      ["Status", "status"],
+      ["Settled", "settledAt"],
+      ["Note", "note"],
+      ["Member reference", (r) => r.member?.reference ?? ""],
+      ["Member name", (r) => r.member?.name ?? ""],
+      ["Member phone", (r) => r.member?.phone ?? ""],
+      ["State", (r) => r.member?.state ?? ""],
+      ["Reference", "reference"],
+      ["Provider reference", "providerRef"],
+    ],
+  },
+  dues: {
+    permission: "money.view",
+    load: (admin, params) => listDuesPayers(params.get("period") ?? undefined),
+    columns: [
+      ["Month", "period"],
+      ["Member reference", "reference"],
+      ["Name", "name"],
+      ["Phone", "phone"],
+      ["State", "state"],
+      ["LGA", "lga"],
+      ["Ward", "ward"],
+      ["Amount (NGN)", (r) => r.naira.toFixed(2)],
+      ["Paid", "paidAt"],
     ],
   },
   choirs: {

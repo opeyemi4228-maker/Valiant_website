@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, ExternalLink, Flag, History, LayoutGrid, LogOut, Mail, Menu, Music, Network, Search, ShieldCheck, UserCog, Users, X } from "lucide-react";
+import { ChevronDown, ExternalLink, Flag, History, LayoutGrid, LogOut, Mail, Menu, Music, Network, Search, ShieldCheck, Smartphone, UserCog, Users, Wallet, X } from "lucide-react";
 import clsx from "clsx";
 import { signOut } from "@/app/admin/actions";
 import { can, ROLES } from "@/lib/admin/roles";
@@ -18,6 +18,13 @@ const SECTIONS = [
       { label: "Messages", href: "/admin/messages", Icon: Mail, badge: "unread", permission: "messages.view" },
       { label: "Moderation", href: "/admin/moderation", Icon: Flag, badge: "reports", permission: "moderation.manage" },
       { label: "Choir entries", href: "/admin/choirs", Icon: Music, permission: "choirs.view" },
+    ],
+  },
+  {
+    title: "Valiant App",
+    items: [
+      { label: "Money", href: "/admin/money", Icon: Wallet, permission: "money.view" },
+      { label: "App activity", href: "/admin/app", Icon: Smartphone, permission: "app.view" },
     ],
   },
   {

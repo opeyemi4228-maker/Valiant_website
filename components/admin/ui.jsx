@@ -9,6 +9,30 @@ export const when = (iso) =>
 
 export const day = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: TZ });
 
+/** Kobo as naira: ₦12,500, or ₦12,500.50 when there are kobo. */
+export const naira = (kobo) => {
+  const n = Number(kobo ?? 0) / 100;
+  return "₦" + n.toLocaleString("en-NG", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
+};
+
+/** One figure with its label and a line of context, for the top of a page. */
+export function Stat({ label, value, note, Icon, tone = "bg-ember/12 text-rust" }) {
+  return (
+    <section className="flex flex-col rounded-[1.5rem] bg-white p-6 ring-1 ring-line/60">
+      <div className="flex items-start justify-between gap-3">
+        <p className="font-semibold text-ink/80">{label}</p>
+        {Icon && (
+          <span className={clsx("grid size-10 shrink-0 place-items-center rounded-xl", tone)}>
+            <Icon className="size-[18px]" />
+          </span>
+        )}
+      </div>
+      <p className="mt-4 text-[2rem] font-bold leading-none tracking-[-0.04em] tabular-nums">{value ?? "Not available"}</p>
+      {note && <p className="mt-auto pt-4 text-sm text-stone">{note}</p>}
+    </section>
+  );
+}
+
 export function Card({ className, children }) {
   return <section className={clsx("rounded-[1.5rem] bg-white p-6 ring-1 ring-line/60", className)}>{children}</section>;
 }
