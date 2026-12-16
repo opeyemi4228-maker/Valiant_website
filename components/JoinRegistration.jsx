@@ -19,7 +19,7 @@ const MODES = [
     id: "details",
     Icon: UserRound,
     title: "Enter my details",
-    body: "Name, phone, age, occupation and where you vote.",
+    body: "Name, phone, date of birth, occupation and where you vote.",
   },
   {
     id: "nin",
@@ -33,7 +33,9 @@ const MODES = [
 const EMPTY = {
   name: "",
   phone: "",
-  age: "",
+  birthDay: "",
+  birthMonth: "",
+  birthYear: "",
   occupation: "",
   nin: "",
   ninTicket: "",
@@ -55,6 +57,23 @@ function phoneProblem(phone) {
   return phone.replace(/[^\d]/g, "").length < 10 ? "Enter a valid phone number, e.g. 0803 123 4567." : undefined;
 }
 
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** Days in a month; February has 29 until the year says otherwise. */
+const daysIn = (month, year) => (month ? new Date(Date.UTC(Number(year) || 2000, Number(month), 0)).getUTCDate() : 31);
+
+/** "1990-07-14" once day, month and year are all chosen. */
+const dateOf = ({ birthDay, birthMonth, birthYear }) =>
+  birthDay && birthMonth && birthYear ? `${birthYear}-${birthMonth.padStart(2, "0")}-${birthDay.padStart(2, "0")}` : "";
+
+/** Whole years from a "YYYY-MM-DD" birthday to today. */
+function ageFrom(date) {
+  const [y, m, d] = date.split("-").map(Number);
+  const now = new Date();
+  const before = now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d);
+  return now.getFullYear() - y - (before ? 1 : 0);
+}
+
 function validate(mode, v, unitsAvailable) {
   const e = {};
   if (v.name.trim().split(/\s+/).length < 2) e.name = "Enter your first and last name.";
@@ -62,10 +81,9 @@ function validate(mode, v, unitsAvailable) {
     const bad = ninProblem(v.nin);
     if (bad) e.nin = bad;
   } else {
-    const age = Number(v.age);
-    if (!v.age) e.age = "Enter your age.";
-    else if (age < 18) e.age = "Members must be 18 or older.";
-    else if (age > 120) e.age = "Check your age.";
+    const born = dateOf(v);
+    if (!born) e.dateOfBirth = "Choose the day, month and year you were born.";
+    else if (ageFrom(born) < 18) e.dateOfBirth = "Members must be 18 or older.";
   }
   const badPhone = phoneProblem(v.phone);
   if (badPhone) e.phone = badPhone;
@@ -77,6 +95,64 @@ function validate(mode, v, unitsAvailable) {
   if (!v.ward) e.ward = "Select your ward.";
   if (unitsAvailable && !v.pollingUnitCode) e.pollingUnitCode = "Select your polling unit.";
   return e;
+}
+
+/**
+ * Date of birth as three dropdowns, quicker than a calendar for a date decades
+ * back. The day list follows the month (and leap years), and once all three are
+ * chosen the member sees the age it gives.
+ */
+function DateOfBirth({ values, error, onChange, className }) {
+  const thisYear = new Date().getFullYear();
+  const years = useMemo(() => Array.from({ length: 83 }, (_, i) => String(thisYear - 18 - i)), [thisYear]);
+  const days = Array.from({ length: daysIn(values.birthMonth, values.birthYear) }, (_, i) => String(i + 1));
+  const born = dateOf(values);
+  const age = born ? ageFrom(born) : null;
+  return (
+    <Field
+      label="Date of birth"
+      error={error}
+      className={className}
+      hint={age !== null && age >= 18 ? `You are ${age}.` : "Members must be 18 or older."}
+    >
+      {(a) => (
+        <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,1fr)] gap-2">
+          <Select
+            {...a}
+            aria-label="Day you were born"
+            value={values.birthDay}
+            onChange={(e) => onChange("birthDay", e.target.value)}
+            error={error}
+            placeholder="Day"
+            options={days}
+            autoComplete="bday-day"
+          />
+          <Select
+            aria-label="Month you were born"
+            aria-describedby={a["aria-describedby"]}
+            aria-invalid={a["aria-invalid"]}
+            value={values.birthMonth}
+            onChange={(e) => onChange("birthMonth", e.target.value)}
+            error={error}
+            placeholder="Month"
+            options={MONTHS.map((label, i) => ({ value: String(i + 1), label }))}
+            autoComplete="bday-month"
+          />
+          <Select
+            aria-label="Year you were born"
+            aria-describedby={a["aria-describedby"]}
+            aria-invalid={a["aria-invalid"]}
+            value={values.birthYear}
+            onChange={(e) => onChange("birthYear", e.target.value)}
+            error={error}
+            placeholder="Year"
+            options={years}
+            autoComplete="bday-year"
+          />
+        </div>
+      )}
+    </Field>
+  );
 }
 
 /** Eleven segments that fill as the NIN is typed. */
@@ -158,7 +234,8 @@ function ModeSwitch({ mode, onChange }) {
  * The choice lives in the URL (?type=nin), so a chapter can share a link that
  * opens straight on NIN registration.
  */
-export default function JoinRegistration() {
+/** `phoneCodes`: the app texts sign-in codes (PHONE_CODES=on), so the welcome can say so. */
+export default function JoinRegistration({ phoneCodes = false }) {
   const [mode, setMode] = useState("details");
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState({});
@@ -205,6 +282,8 @@ export default function JoinRegistration() {
       if (key === "state") Object.assign(next, { lga: "", ward: "", pollingUnitCode: "" });
       if (key === "lga") Object.assign(next, { ward: "", pollingUnitCode: "" });
       if (key === "ward") next.pollingUnitCode = "";
+      // 31 is gone once April is chosen, and 29 February needs a leap year.
+      if ((key === "birthMonth" || key === "birthYear") && Number(next.birthDay) > daysIn(next.birthMonth, next.birthYear)) next.birthDay = "";
       // A lookup is only good for the NIN and phone it was made with.
       if (key === "nin" || key === "phone") next.ninTicket = "";
       return next;
@@ -262,11 +341,11 @@ export default function JoinRegistration() {
     if (Object.keys(e).length) return;
     setBusy(true);
     setFormError("");
-    const { name, age, nin, ninTicket, ...rest } = values;
+    const { name, nin, ninTicket, birthDay, birthMonth, birthYear, ...rest } = values;
     const { ok, data } = await postJson("/api/join", {
       ...rest,
       name,
-      ...(mode === "nin" ? { nin, ninConsent: true, ...(found && { ninTicket }) } : { age }),
+      ...(mode === "nin" ? { nin, ninConsent: true, ...(found && { ninTicket }) } : { dateOfBirth: dateOf(values) }),
       mode,
       wardCode: geo.wardCode ?? "",
       pollingUnit: unit?.label ?? "",
@@ -313,7 +392,7 @@ export default function JoinRegistration() {
         <div className="mt-10 rounded-[1.5rem] bg-white/[0.06] p-6 ring-1 ring-white/10 sm:p-8">
           <p className="eyebrow text-ember">Next: get the Valiant App</p>
           <p className="mt-3 max-w-xl text-white/75">
-            Download it and sign in with <strong className="text-white">{values.phone}</strong> and the password you chose. You land straight in your
+            Download it and sign in with <strong className="text-white">{values.phone}</strong>{phoneCodes ? ": we text a code to that number, or use the password you chose" : " and the password you chose"}. You land straight in your
             polling unit, ward, LGA and state communities, with your member card.
           </p>
           <StoreBadges tone="light" className="mt-6" />
@@ -425,21 +504,18 @@ export default function JoinRegistration() {
               </div>
             ) : (
               <>
-                <Field label="Full name" error={errors.name}>
+                <Field label="Full name" error={errors.name} className="sm:col-span-2">
                   {(a) => <Input {...a} {...bind("name")} placeholder="Chinedu Okafor" autoComplete="name" autoCapitalize="words" />}
                 </Field>
-                <Field label="Age" error={errors.age}>
-                  {(a) => (
-                    <Input
-                      {...a}
-                      value={values.age}
-                      onChange={(e) => set("age")(e.target.value.replace(/\D/g, "").slice(0, 3))}
-                      error={errors.age}
-                      inputMode="numeric"
-                      placeholder="e.g. 32"
-                    />
-                  )}
-                </Field>
+                <DateOfBirth
+                  className="sm:col-span-2"
+                  values={values}
+                  error={errors.dateOfBirth}
+                  onChange={(key, value) => {
+                    setErrors((e) => (e.dateOfBirth ? { ...e, dateOfBirth: undefined } : e));
+                    set(key)(value);
+                  }}
+                />
               </>
             )}
           </motion.div>
@@ -450,7 +526,8 @@ export default function JoinRegistration() {
             <Field
               label={askNin ? "Phone number linked to your NIN" : "Phone number"}
               error={errors.phone}
-              className={askNin ? "sm:col-span-2" : undefined}
+              // Full width, except beside the "type my name" switch of the NIN way.
+              className={mode === "nin" && !askNin ? undefined : "sm:col-span-2"}
             >
               {(a) => <Input {...a} {...bind("phone")} type="tel" inputMode="tel" placeholder="0803 123 4567" autoComplete="tel" />}
             </Field>
@@ -468,7 +545,7 @@ export default function JoinRegistration() {
 
         {!askNin && (
         <div className="mt-5 grid gap-5 sm:grid-cols-2">
-          <Field label="Occupation" error={errors.occupation}>
+          <Field label="Occupation" error={errors.occupation} className="sm:col-span-2">
             {(a) => <Input {...a} {...bind("occupation")} placeholder="e.g. Teacher" autoComplete="organization-title" />}
           </Field>
 

@@ -27,12 +27,12 @@ export const GET = withLeader(async (request, _member, leader) => {
   };
 
   const rows = await db()`
-    select m.*, l.level as leader_level, count(*) over ()::int as total_count
+    select m.*, l.level as leader_level, l.role as leader_role, count(*) over ()::int as total_count
     from members m
     left join leaders l on l.member_id = m.id and l.ended_at is null
     where (${a.state}::text is null or m.data->>'state' = ${a.state})
       and (${a.lga}::text is null or m.data->>'lga' = ${a.lga})
-      and (${a.wardCode}::text is null or m.data->>'wardCode' = ${a.wardCode})
+      and (${a.wardCode}::text is null or m.data->>'wardCode' = ${a.wardCode}) and (${a.puCode}::text is null or m.data->>'pollingUnitCode' = ${a.puCode})
       and (${narrow.state}::text is null or m.data->>'state' = ${narrow.state})
       and (${narrow.lga}::text is null or m.data->>'lga' = ${narrow.lga})
       and (${narrow.wardCode}::text is null or m.data->>'wardCode' = ${narrow.wardCode})
@@ -57,4 +57,4 @@ export const GET = withLeader(async (request, _member, leader) => {
     total: rows[0]?.total_count ?? 0,
     next: rows.length > PAGE ? page + 1 : null,
   });
-});
+}, "members");

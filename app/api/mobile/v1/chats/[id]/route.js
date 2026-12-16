@@ -6,20 +6,10 @@ import { alertLeaders } from "@/lib/leaders";
 import { MAX_IMAGES, readImage } from "@/lib/feed";
 import { fail, reply, withMember } from "@/lib/mobile-api";
 import { scan } from "@/lib/moderation";
+import { placeCount } from "@/lib/place-stats";
 import { overLimit, readJson, text } from "@/lib/submissions";
 
 const idOrNull = (v) => (v && /^\d+$/.test(v) ? v : null);
-
-/** How many Valiants live in a place. One static query per level, so each uses its index. */
-function countPlace(level, key) {
-  if (level === "pu") return db()`select count(*)::int as n from members where data->>'pollingUnitCode' = ${key}`;
-  if (level === "ward") return db()`select count(*)::int as n from members where data->>'wardCode' = ${key}`;
-  if (level === "lga") {
-    const [state, lga] = key.split("|");
-    return db()`select count(*)::int as n from members where data->>'state' = ${state} and data->>'lga' = ${lga}`;
-  }
-  return db()`select count(*)::int as n from members where data->>'state' = ${key}`;
-}
 
 /**
  * GET /chats/:id?after=<id>&since=<time>&before=<id>: a thread and its
@@ -41,8 +31,12 @@ export const GET = withMember(async (request, member, context) => {
   const limit = afterId ? 100 : 40;
   const [rows, counts, , changed, call] = await Promise.all([
     selectMessages(thread.id, { afterId, beforeId, limit: limit + 1 }),
-    afterId ? Promise.resolve([{ n: null }]) : thread.kind === "community" ? countPlace(thread.level, thread.place_key) : Promise.resolve([{ n: 2 }]),
-    db()`update chat_members set last_read_at = now(), delivered_at = now() where thread_id = ${thread.id} and member_id = ${member.id}`,
+    afterId ? null : thread.kind === "community" ? placeCount(thread.level, thread.place_key) : 2,
+    // Marked read only when someone else wrote since: an idle open chat writes nothing.
+    db()`update chat_members cm set last_read_at = now(), delivered_at = now()
+      where cm.thread_id = ${thread.id} and cm.member_id = ${member.id}
+        and (cm.last_read_at is null or exists (select 1 from chat_messages x where x.thread_id = ${thread.id}
+          and x.created_at > cm.last_read_at and x.sender_id is distinct from ${member.id}))`,
     changedSince ? selectMessages(thread.id, { afterId, changedSince, limit: 60 }) : Promise.resolve([]),
     liveCall(thread.id),
   ]);
@@ -55,7 +49,7 @@ export const GET = withMember(async (request, member, context) => {
       kind: thread.kind,
       level: thread.level,
       title: thread.title,
-      members: counts[0]?.n ?? null,
+      members: counts ?? null,
       peer: thread.peer
         ? {
             id: String(thread.peer.id),

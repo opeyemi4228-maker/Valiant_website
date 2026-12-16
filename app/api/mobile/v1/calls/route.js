@@ -1,8 +1,9 @@
+import { pushAnswered, pushRing } from "@/lib/call-push";
 import { blocked, callUnlock, threadFor } from "@/lib/chat";
 import { callsReady, callView, finish, joinPass, liveCall, openRoom } from "@/lib/calls";
 import { db } from "@/lib/db";
 import { fail, reply, withMember } from "@/lib/mobile-api";
-import { overLimit, readJson } from "@/lib/submissions";
+import { overLimit, readJson, text } from "@/lib/submissions";
 
 /**
  * POST /calls { threadId, video }: calls from a chat. In a direct chat it
@@ -23,13 +24,17 @@ export const POST = withMember(async (request, member) => {
   }
   const video = Boolean(body.video);
 
+  const device = text(body.device, 120) || null;
+  let replaces = null;
   let call = await liveCall(thread.id);
   if (call && call.kind === "direct" && call.status === "ringing" && String(call.started_by) !== String(member.id)) {
     // They're calling you right now: pick up.
     [call] = await db()`update calls set status = 'live', answered_at = now() where id = ${call.id} and status = 'ringing' returning *`;
+    if (call && device) pushAnswered(member.id, call.id, device);
   } else if (call && call.kind === "direct" && String(call.started_by) === String(member.id) && call.status === "ringing") {
     // Calling again while it's still ringing: end the old one and ring afresh.
     await finish(call.id, "cancelled");
+    replaces = call.id;
     call = null;
   }
   if (!call && thread.kind === "direct") {
@@ -45,6 +50,8 @@ export const POST = withMember(async (request, member) => {
       [call] = await db()`
         insert into calls (thread_id, kind, video, started_by, status)
         values (${thread.id}, ${kind}, ${video}, ${member.id}, ${kind === "direct" ? "ringing" : "live"}) returning *`;
+      // Wakes the other member's phone if the app is closed there.
+      if (kind === "direct") pushRing(call, { peerId: thread.peer.id, callerName: member.data?.name, origin: new URL(request.url).origin, replaces });
     } catch {
       // Someone else started one in the same moment; join theirs.
       call = await liveCall(thread.id);

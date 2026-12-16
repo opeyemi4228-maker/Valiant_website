@@ -9,7 +9,7 @@ const PAGE = 20;
 
 /**
  * GET /lead/feed?filter=&page=: the feed monitor. Only posts written to an
- * audience inside the leader's area: a Ward Captain sees their ward's posts,
+ * audience inside the leader's area: a Ward Coordinator sees their ward's posts,
  * a State Coordinator every post written to their state, its LGAs and wards.
  * National posts are moderated nationally.
  */
@@ -28,7 +28,7 @@ export const GET = withLeader(async (request, _member, leader) => {
     from posts p join members m on m.id = p.author_id
     where (${a.state}::text is null or (p.scope <> 'nation' and m.data->>'state' = ${a.state}))
       and (${a.lga}::text is null or (p.scope in ('lga', 'ward') and m.data->>'lga' = ${a.lga}))
-      and (${a.wardCode}::text is null or (p.scope = 'ward' and p.scope_key = ${a.wardCode}))
+      and (${a.wardCode}::text is null or (p.scope = 'ward' and p.scope_key = ${a.wardCode})) and (${a.puCode}::text is null or m.data->>'pollingUnitCode' = ${a.puCode})
       and (${filter} = 'hidden') = (p.hidden_at is not null)
       and (${filter} <> 'flagged' or p.flagged_at is not null)
       and (${filter} <> 'pinned' or p.pinned_at is not null)
@@ -51,4 +51,4 @@ export const GET = withLeader(async (request, _member, leader) => {
     })),
     next: rows.length > PAGE ? page + 1 : null,
   });
-});
+}, "moderate");

@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { withLeader } from "@/lib/lead-api";
-import { areaLabel, areaOf, logLeader } from "@/lib/leaders";
+import { areaLabel, areaOf, logLeader, titleOf } from "@/lib/leaders";
 import { fail, reply } from "@/lib/mobile-api";
 import { overLimit } from "@/lib/submissions";
 
@@ -33,11 +33,11 @@ export const GET = withLeader(async (request, member, leader) => {
   const a = areaOf(leader);
 
   const rows = await db()`
-    select m.reference, m.phone, m.email, m.status, m.received_at, m.data, l.level as leader_level
+    select m.reference, m.phone, m.email, m.status, m.received_at, m.data, l.level as leader_level, l.role as leader_role
     from members m left join leaders l on l.member_id = m.id and l.ended_at is null
     where (${a.state}::text is null or m.data->>'state' = ${a.state})
       and (${a.lga}::text is null or m.data->>'lga' = ${a.lga})
-      and (${a.wardCode}::text is null or m.data->>'wardCode' = ${a.wardCode})
+      and (${a.wardCode}::text is null or m.data->>'wardCode' = ${a.wardCode}) and (${a.puCode}::text is null or m.data->>'pollingUnitCode' = ${a.puCode})
       and (m.received_at at time zone 'Africa/Lagos')::date between ${from}::date and ${to}::date
     order by m.received_at
     limit ${MAX_ROWS}`;
@@ -47,7 +47,7 @@ export const GET = withLeader(async (request, member, leader) => {
   for (const r of rows) {
     const d = r.data ?? {};
     lines.push(
-      [r.reference, d.name, r.phone, r.email, d.state, d.lga, d.ward, d.wardCode, d.pollingUnit, d.occupation, d.category || "regular", r.status, r.leader_level || "", new Date(r.received_at).toISOString()]
+      [r.reference, d.name, r.phone, r.email, d.state, d.lga, d.ward, d.wardCode, d.pollingUnit, d.occupation, d.category || "regular", r.status, r.leader_level ? titleOf(r.leader_level, r.leader_role) : "", new Date(r.received_at).toISOString()]
         .map(cell)
         .join(",")
     );
@@ -55,4 +55,4 @@ export const GET = withLeader(async (request, member, leader) => {
   const area = slug(areaLabel(leader)) || "movement";
   await logLeader(member.id, "members.export", null, { from, to, rows: rows.length });
   return reply({ filename: `members-${area}-${from}_to_${to}.csv`, rows: rows.length, csv: lines.join("\r\n") + "\r\n" });
-});
+}, "export");

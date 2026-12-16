@@ -33,7 +33,7 @@ export default function JoinPage() {
       <section className="bg-cream py-16 sm:py-24">
         <div className="container-x grid gap-12 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-8">
-            <JoinRegistration />
+            <JoinRegistration phoneCodes={process.env.PHONE_CODES === "on"} />
           </div>
 
           <aside className="lg:col-span-4">

@@ -21,9 +21,9 @@ export const POST = withLeader(async (request, member, leader, context) => {
     where r.id = ${id} and m.id = r.reported_id
       and (${a.state}::text is null or m.data->>'state' = ${a.state})
       and (${a.lga}::text is null or m.data->>'lga' = ${a.lga})
-      and (${a.wardCode}::text is null or m.data->>'wardCode' = ${a.wardCode})
+      and (${a.wardCode}::text is null or m.data->>'wardCode' = ${a.wardCode}) and (${a.puCode}::text is null or m.data->>'pollingUnitCode' = ${a.puCode})
     returning r.id, r.reported_id`;
   if (!row) return fail(404, "That report isn't in your area.");
   await logLeader(member.id, `report.${action}`, row.reported_id, { report: String(row.id) });
   return reply({ id: String(row.id), status });
-});
+}, "moderate");

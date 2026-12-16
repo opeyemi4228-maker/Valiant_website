@@ -20,6 +20,8 @@ const sql = neon(url);
  * submission as JSON, so a new form field never needs a migration.
  */
 await sql.transaction([
+  // Setup may build indexes on big tables: the database's usual 30-second limit doesn't apply here.
+  sql`set local statement_timeout = 0`,
   sql`create table if not exists members (
     id          bigserial primary key,
     reference   text unique,
@@ -523,8 +525,8 @@ await sql.transaction([
 
   /*
    * Leadership. Each leader is a member appointed to one seat: Super Admin and
-   * National Admin (the whole nation), State Coordinator, LGA Coordinator or
-   * Ward Captain. Each level appoints the one below it. `place_key` is 'NG',
+   * National (the whole nation), State, LGA, Ward or Polling Unit seats
+   * (roles: below). `place_key` is 'NG',
    * the state, "state|lga" or the ward code. An appointment that ends keeps
    * its row (ended_at), so the history of who led where is never lost.
    */
@@ -556,6 +558,20 @@ await sql.transaction([
     detail      jsonb not null default '{}'
   )`,
   sql`create index if not exists leader_log_at_idx on leader_log (at desc)`,
+  /*
+   * Three seats at every level (Coordinator, Secretary, Finance Director), and
+   * polling units as the fifth level. Seats held before roles existed are
+   * Coordinators. One person per seat, the Super Admin seat excepted.
+   */
+  sql`alter table leaders add column if not exists role text not null default 'coordinator'`,
+  sql`alter table leaders drop constraint if exists leaders_role_check`,
+  sql`alter table leaders add constraint leaders_role_check check (role in ('coordinator', 'secretary', 'finance'))`,
+  sql`alter table leaders add column if not exists pu text`,
+  sql`alter table leaders add column if not exists pu_code text`,
+  sql`alter table leaders drop constraint if exists leaders_level_check`,
+  sql`alter table leaders add constraint leaders_level_check check (level in ('super', 'national', 'state', 'lga', 'ward', 'pu'))`,
+  sql`drop index if exists leaders_one_per_seat`,
+  sql`create unique index if not exists leaders_one_per_role_seat on leaders (level, role, place_key) where ended_at is null and level <> 'super'`,
   /* Field reports leaders publish to their area's feed: the leader's title at the time. */
   sql`alter table posts add column if not exists dispatch text`,
   /* A leader (a member, not website staff) who closed a member report. */
@@ -626,6 +642,60 @@ await sql.transaction([
     unique (meeting_id, line_ref)
   )`,
   sql`create index if not exists meeting_transcript_idx on meeting_transcript (meeting_id, said_at)`,
+  /* Meetings called at a polling unit, and the minutes the Secretary keeps. */
+  sql`alter table meetings drop constraint if exists meetings_level_check`,
+  sql`alter table meetings add constraint meetings_level_check check (level in ('national', 'state', 'lga', 'ward', 'pu'))`,
+  sql`alter table meetings add column if not exists pu_code text`,
+  sql`alter table meetings add column if not exists minutes_text text`,
+  sql`alter table meetings add column if not exists minutes_by bigint references members (id) on delete set null`,
+  sql`alter table meetings add column if not exists minutes_at timestamptz`,
+  sql`alter table meetings add column if not exists rescheduled_at timestamptz`,
+  sql`alter table meetings add column if not exists reminded_at timestamptz`,
+  /*
+   * Built for scale (a million members at once). How many Valiants live in
+   * each place, counted by the stats cron every few minutes instead of on
+   * every request. level is nation, state, lga, ward or pu; key is the
+   * place's key ('' for the nation, 'State|LGA' for an LGA).
+   */
+  sql`create table if not exists place_stats (
+    level       text not null,
+    key         text not null,
+    members     int not null default 0,
+    new_week    int not null default 0,
+    updated_at  timestamptz not null default now(),
+    primary key (level, key)
+  )`,
+  // Unread counts and "anything new since I last read" look up by time inside one chat.
+  sql`create index if not exists chat_messages_thread_time_idx on chat_messages (thread_id, created_at)`,
+  // The calls sweep finds open calls without reading the whole calls table.
+  sql`create index if not exists calls_open_idx on calls (created_at) where status in ('ringing', 'live')`,
+  /*
+   * Every reference to a member (and to a chat message or post) has an index,
+   * so deleting an account or a message finds its rows directly instead of
+   * reading whole tables: with millions of messages that read would take
+   * minutes and hold up the database.
+   */
+  sql`create index if not exists chat_messages_sender_idx on chat_messages (sender_id)`,
+  sql`create index if not exists chat_messages_reply_to_idx on chat_messages (reply_to) where reply_to is not null`,
+  sql`create index if not exists chat_reactions_member_idx on chat_reactions (member_id)`,
+  sql`create index if not exists chat_blocks_blocked_idx on chat_blocks (blocked_id)`,
+  sql`create index if not exists calls_started_by_idx on calls (started_by)`,
+  sql`create index if not exists post_likes_member_idx on post_likes (member_id)`,
+  sql`create index if not exists post_comments_author_idx on post_comments (author_id)`,
+  sql`create index if not exists post_reports_member_idx on post_reports (member_id)`,
+  sql`create index if not exists post_saves_post_idx on post_saves (post_id)`,
+  sql`create index if not exists stories_author_idx on stories (author_id)`,
+  sql`create index if not exists story_views_member_idx on story_views (member_id)`,
+  sql`create index if not exists notifications_actor_idx on notifications (actor_id) where actor_id is not null`,
+  sql`create index if not exists cause_gifts_member_idx on cause_gifts (member_id)`,
+  sql`create index if not exists meeting_rsvps_member_idx on meeting_rsvps (member_id)`,
+  sql`create index if not exists meeting_transcript_member_idx on meeting_transcript (member_id) where member_id is not null`,
+  sql`create index if not exists member_reports_reported_idx on member_reports (reported_id)`,
+  sql`create index if not exists email_tokens_member_idx on email_tokens (member_id)`,
+  sql`create index if not exists otp_challenges_member_idx on otp_challenges (member_id)`,
+  sql`create index if not exists leader_log_actor_idx on leader_log (actor_id)`,
+  sql`create index if not exists leader_log_target_idx on leader_log (target_id)`,
+  sql`create index if not exists leaders_appointed_by_idx on leaders (appointed_by)`,
 ]);
 console.log("Tables ready.");
 

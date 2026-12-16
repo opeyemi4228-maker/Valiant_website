@@ -3,7 +3,7 @@ import { passwordProblem } from "@/lib/accounts";
 import { MAX_PASSWORD_LENGTH, hashPassword, verifyPassword } from "@/lib/admin/password.mjs";
 import { signedInByCodeRecently } from "@/lib/member-auth";
 import { fail, reply, withMember } from "@/lib/mobile-api";
-import { overLimit, readJson } from "@/lib/submissions";
+import { overLimit, readJson, text } from "@/lib/submissions";
 
 /**
  * Sets or changes the member's password. Changing one needs the current
@@ -37,6 +37,8 @@ export const POST = withMember(async (request, member) => {
   await db()`update members set password_hash = ${await hashPassword(next)} where id = ${member.id}`;
   if (body?.signOutOthers !== false) {
     await db()`delete from member_sessions where member_id = ${member.id} and token_hash <> ${member.token_hash}`;
+    // Signed out means no more of this member's messages or calls there either.
+    await db()`delete from member_devices where member_id = ${member.id} and device <> ${text(body.device, 120)}`;
   }
   return reply({ ok: true });
 });

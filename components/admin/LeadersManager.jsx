@@ -8,16 +8,17 @@ import { Card, day, fmt } from "@/components/admin/ui";
 
 const field = "w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm outline-none focus:border-ember focus:ring-4 focus:ring-ember/15";
 const LEVELS = [
-  { id: "super", label: "Super Admin", note: "Can fill any seat, including National Admin." },
-  { id: "national", label: "National Admin", note: "Appoints the State Coordinators." },
-  { id: "state", label: "State Coordinator", note: "Appoints the LGA Coordinators of one state." },
+  { id: "super", label: "Super Admin", note: "Can fill any seat in the app, at any level." },
+  { id: "national", label: "National Coordinator", note: "Appoints everyone: their Secretary and Finance Director, and every seat in every state." },
+  { id: "state", label: "State Coordinator", note: "Appoints everyone in one state: their Secretary and Finance Director, down to the polling units." },
 ];
 const CHAIN = [
   ["super", "Super Admins"],
-  ["national", "National Admins"],
-  ["state", "State Coordinators"],
-  ["lga", "LGA Coordinators"],
-  ["ward", "Ward Captains"],
+  ["national", "National officers"],
+  ["state", "State officers"],
+  ["lga", "LGA officers"],
+  ["ward", "Ward officers"],
+  ["pu", "Polling unit officers"],
 ];
 
 export default function LeadersManager({ seats, counts, states }) {
@@ -58,13 +59,13 @@ export default function LeadersManager({ seats, counts, states }) {
             </p>
           )}
           {seats.length === 0 ? (
-            <p className="px-6 py-10 text-center text-stone">No one has been appointed yet. Start with a National Admin.</p>
+            <p className="px-6 py-10 text-center text-stone">No one has been appointed yet. Start with the National Coordinator.</p>
           ) : (
             <ul className="divide-y divide-line/60">
               {seats.map((s) => (
                 <li key={s.id} className="flex flex-wrap items-center gap-4 px-6 py-4">
                   <span className={clsx("grid size-10 place-items-center rounded-xl text-xs font-black", s.level === "super" ? "bg-ink text-ember" : s.level === "national" ? "bg-maroon text-white" : "bg-ember/15 text-rust")}>
-                    {s.level === "super" ? <Crown className="size-4" /> : s.level === "national" ? "NA" : "SC"}
+                    {s.level === "super" ? <Crown className="size-4" /> : s.level === "national" ? `N${s.role === "secretary" ? "S" : s.role === "finance" ? "F" : "C"}` : `S${s.role === "secretary" ? "S" : s.role === "finance" ? "F" : "C"}`}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="font-bold">{s.name}</p>

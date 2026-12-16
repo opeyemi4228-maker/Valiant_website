@@ -14,7 +14,7 @@ export default async function LeadersPage() {
       <PageTitle
         kicker="Administration"
         title="Leadership"
-        intro="Appoint the Movement's national leaders here. National Admins then appoint State Coordinators in the app, State Coordinators appoint LGA Coordinators, and LGA Coordinators appoint Ward Captains."
+        intro="Appoint the Movement's national leaders here. Every level has a Coordinator, a Secretary and a Finance Director. In the app, the National Coordinator appoints anyone; each Coordinator appoints their own Secretary and Finance Director and every seat below them, down to the polling units."
       />
       <LeadersManager seats={data.seats} counts={data.counts} states={stateNames} />
     </div>

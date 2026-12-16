@@ -20,7 +20,7 @@ export const GET = withLeader(async (request, _member, leader) => {
     where (${status} = 'open') = (r.status = 'open')
       and (${a.state}::text is null or m.data->>'state' = ${a.state})
       and (${a.lga}::text is null or m.data->>'lga' = ${a.lga})
-      and (${a.wardCode}::text is null or m.data->>'wardCode' = ${a.wardCode})
+      and (${a.wardCode}::text is null or m.data->>'wardCode' = ${a.wardCode}) and (${a.puCode}::text is null or m.data->>'pollingUnitCode' = ${a.puCode})
     order by r.created_at desc
     limit 50`;
   return reply({
@@ -37,4 +37,4 @@ export const GET = withLeader(async (request, _member, leader) => {
       reporter: r.reporter_name ? r.reporter_name.split(/\s+/)[0] : "A Valiant",
     })),
   });
-});
+}, "moderate");

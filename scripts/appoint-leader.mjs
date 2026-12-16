@@ -1,6 +1,6 @@
 /**
  * Appoints a member to a leadership seat from the command line: how the first
- * Super Admin or National Admin is made, before anyone can do it in the app.
+ * Super Admin or National Coordinator is made, before anyone can do it in the app.
  *
  *   npm run leader:appoint -- <phone | email | VM-reference> <level> [state] [lga] [wardCode] [--verify]
  *   npm run leader:appoint -- 08012345678 national
@@ -23,7 +23,7 @@ const sql = neon(url);
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith("--")));
 const [who, level, state = null, lga = null, wardCode = null] = args.filter((a) => !a.startsWith("--"));
-const TITLES = { super: "Super Admin", national: "National Admin", state: "State Coordinator", lga: "LGA Coordinator", ward: "Ward Captain" };
+const TITLES = { super: "Super Admin", national: "National Coordinator", state: "State Coordinator", lga: "LGA Coordinator", ward: "Ward Coordinator", pu: "Polling Unit Coordinator" };
 
 if (flags.has("--list")) {
   const rows = await sql`select l.id, l.level, l.place_key, l.appointed_at, m.reference, m.data->>'name' as name
@@ -63,8 +63,8 @@ if (flags.has("--end")) {
   process.exit(0);
 }
 
-if (!TITLES[level]) {
-  console.error("Level must be one of: super, national, state, lga, ward.");
+if (!TITLES[level] || level === "pu") {
+  console.error("Level must be one of: super, national, state, lga, ward. (Polling unit seats, Secretaries and Finance Directors are appointed in the app.)");
   process.exit(1);
 }
 const d = member.data ?? {};

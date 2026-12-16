@@ -38,7 +38,7 @@ const sections = [
     "What is deleted",
     [
       [
-        "Your membership record: name, phone number, email, age, occupation and where you vote.",
+        "Your membership record: name, phone number, email, date of birth or age, occupation and where you vote.",
         "Your password, sign-in sessions and devices.",
         "Your NIN fingerprint and its last four digits, and the result of your NIN check.",
         "Your photos, posts, comments, stories and reactions, and your notifications.",

@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { MAX_IMAGES, mediaBase, postView, readImage } from "@/lib/feed";
 import { withLeader } from "@/lib/lead-api";
-import { areaLabel, dispatchAudience, logLeader, TITLES } from "@/lib/leaders";
+import { areaLabel, dispatchAudience, logLeader, seatTitle } from "@/lib/leaders";
 import { fail, reply } from "@/lib/mobile-api";
 import { overLimit, readJson, text } from "@/lib/submissions";
 
@@ -9,7 +9,7 @@ import { overLimit, readJson, text } from "@/lib/submissions";
  * POST /lead/dispatch { body, images, pin }: a field report: what the leader
  * did on the ground. It goes into the feed of every member in their area,
  * labelled with their title, and into their activity log on the dashboard.
- * A National Admin's report reaches everyone; a Ward Captain's, their ward.
+ * The National Coordinator's reaches everyone; a Ward Secretary's, their ward.
  */
 export const POST = withLeader(async (request, member, leader) => {
   if (await overLimit(`dispatch:${member.id}`, { limit: 10, windowMs: 60 * 60 * 1000 })) {
@@ -23,7 +23,7 @@ export const POST = withLeader(async (request, member, leader) => {
   if (words.length < 10) return fail(422, "Describe what you did, in a sentence or two.", { errors: { body: "Write at least a sentence." } });
 
   const { scope, key } = dispatchAudience(leader);
-  const label = `${TITLES[leader.level]} · ${areaLabel(leader)}`;
+  const label = `${seatTitle(leader)} · ${areaLabel(leader)}`;
   const [post] = await db()`
     insert into posts (author_id, scope, scope_key, body, dispatch, pinned_at)
     values (${member.id}, ${scope}, ${key}, ${words}, ${label}, ${body.pin === true ? new Date() : null})
@@ -48,4 +48,4 @@ export const POST = withLeader(async (request, member, leader) => {
         from post_media pm where pm.post_id = p.id), '[]'::json) as media
     from posts p join members m on m.id = p.author_id where p.id = ${post.id}`;
   return reply({ post: postView(row, member.id, mediaBase(request)), audience: areaLabel(leader) }, 201);
-});
+}, "dispatch");

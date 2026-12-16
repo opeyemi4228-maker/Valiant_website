@@ -28,9 +28,9 @@ export const POST = withLeader(async (request, member, leader, context) => {
     where p.id = ${id} and m.id = p.author_id
       and (${a.state}::text is null or (p.scope <> 'nation' and m.data->>'state' = ${a.state}))
       and (${a.lga}::text is null or (p.scope in ('lga', 'ward') and m.data->>'lga' = ${a.lga}))
-      and (${a.wardCode}::text is null or (p.scope = 'ward' and p.scope_key = ${a.wardCode}))
+      and (${a.wardCode}::text is null or (p.scope = 'ward' and p.scope_key = ${a.wardCode})) and (${a.puCode}::text is null or m.data->>'pollingUnitCode' = ${a.puCode})
     returning p.id, p.pinned_at, p.hidden_at, p.flagged_at, p.author_id`;
   if (!post) return fail(404, "That post isn't in your area.");
   await logLeader(member.id, `post.${action}`, post.author_id, { post: String(post.id) });
   return reply({ id: String(post.id), pinned: Boolean(post.pinned_at), hidden: Boolean(post.hidden_at), flagged: Boolean(post.flagged_at) });
-});
+}, "moderate");

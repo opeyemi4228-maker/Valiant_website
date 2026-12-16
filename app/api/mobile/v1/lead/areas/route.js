@@ -9,7 +9,7 @@ import { periodOf, SPLIT_BP } from "@/lib/wallet";
 /**
  * GET /lead/areas?state=&lga=: every area directly under a place, side by
  * side: its treasury balance and this month's dues, members and growth, how
- * many it has recruited, and who leads it. A National Admin compares the 37
+ * many it has recruited, and who leads it. The National Coordinator compares the 37
  * states; a State Coordinator their LGAs; an LGA Coordinator their wards.
  * Never above the leader's own seat.
  */
@@ -111,4 +111,4 @@ export const GET = withLeader(async (request, _member, leader) => {
     areas: rows,
     totals: { members: sum("members"), newMonth: sum("newMonth"), recruits: sum("recruits"), recruitsMonth: sum("recruitsMonth"), balance: sum("balance"), duesMonth: sum("duesMonth"), led: rows.filter((r) => r.leader).length },
   });
-});
+}, "areas");

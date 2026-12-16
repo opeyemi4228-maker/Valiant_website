@@ -1,48 +1,75 @@
 import { db } from "@/lib/db";
 import { withLeader } from "@/lib/lead-api";
-import { areaLabel, treasuryOf } from "@/lib/leaders";
+import { areaLabel, areaOf, treasuryOf } from "@/lib/leaders";
 import { reply } from "@/lib/mobile-api";
-import { periodLabel, SPLIT_BP } from "@/lib/wallet";
+import { periodLabel, periodOf, SPLIT_BP } from "@/lib/wallet";
 
 /**
- * GET /lead/treasury?before=<chargeId>: the treasury this leader looks after
- * (National HQ, their state, LGA or ward): its balance, the last six months
- * of dues received, and a statement naming the member each share came from.
+ * GET /lead/treasury?before=<chargeId>: the money in this leader's area, for
+ * its Coordinator and Finance Director. The treasury they look after (National
+ * HQ, their state, LGA or ward): its balance, the last six months of dues
+ * received, how many members paid this month, and a statement naming the
+ * member each share came from. A polling unit holds no treasury, so its view
+ * is the dues its own members paid (shared up from the ward).
  */
 export const GET = withLeader(async (request, _member, leader) => {
   const t = treasuryOf(leader);
+  const a = areaOf(leader);
   const before = /^\d+$/.test(new URL(request.url).searchParams.get("before") || "") ? new URL(request.url).searchParams.get("before") : null;
-  // Which dues_charges belong to this treasury, and its share of each.
-  const match = { national: null, state: t.level === "state" ? t.key : null, lga: t.level === "lga" ? t.key : null, ward: t.level === "ward" ? t.key : null };
+  // This area's share of each due ('amount' for a polling unit: the whole due).
+  const share = t ? t.level : "amount";
+  const lgaKey = a.lga ? `${a.state}|${a.lga}` : null;
+  const period = periodOf();
 
-  const [[balance], months, statement] = await Promise.all([
-    db()`select balance_kobo, updated_at from treasuries where level = ${t.level} and place_key = ${t.key}`,
-    db()`select d.period, sum((d.shares->>${t.level})::bigint)::bigint as kobo, count(*)::int as payers
-      from dues_charges d
-      where (${match.state}::text is null or d.state = ${match.state})
-        and (${match.lga}::text is null or d.lga_key = ${match.lga})
-        and (${match.ward}::text is null or d.ward_code = ${match.ward})
+  const [[balance], months, statement, [collection]] = await Promise.all([
+    t ? db()`select balance_kobo, updated_at from treasuries where level = ${t.level} and place_key = ${t.key}` : Promise.resolve([]),
+    db()`select d.period,
+        sum(case when ${share} = 'amount' then d.amount_kobo else (d.shares->>${share})::bigint end)::bigint as kobo,
+        sum(d.amount_kobo)::bigint as dues, count(*)::int as payers
+      from dues_charges d left join members m on m.id = d.member_id
+      where (${a.state}::text is null or d.state = ${a.state})
+        and (${lgaKey}::text is null or d.lga_key = ${lgaKey})
+        and (${a.wardCode}::text is null or d.ward_code = ${a.wardCode})
+        and (${a.puCode}::text is null or m.data->>'pollingUnitCode' = ${a.puCode})
         and d.created_at > now() - interval '7 months'
       group by d.period order by d.period desc limit 6`,
-    db()`select d.id, d.period, d.amount_kobo, (d.shares->>${t.level})::bigint as share_kobo, d.created_at,
-        m.data->>'name' as name, m.reference
+    db()`select d.id, d.period, d.amount_kobo,
+        case when ${share} = 'amount' then d.amount_kobo else (d.shares->>${share})::bigint end as share_kobo,
+        d.created_at, m.data->>'name' as name, m.reference
       from dues_charges d left join members m on m.id = d.member_id
-      where (${match.state}::text is null or d.state = ${match.state})
-        and (${match.lga}::text is null or d.lga_key = ${match.lga})
-        and (${match.ward}::text is null or d.ward_code = ${match.ward})
+      where (${a.state}::text is null or d.state = ${a.state})
+        and (${lgaKey}::text is null or d.lga_key = ${lgaKey})
+        and (${a.wardCode}::text is null or d.ward_code = ${a.wardCode})
+        and (${a.puCode}::text is null or m.data->>'pollingUnitCode' = ${a.puCode})
         and (${before}::bigint is null or d.id < ${before}::bigint)
       order by d.id desc limit 31`,
+    // Who owes dues this month (verified members in a paying category), and how many have paid.
+    db()`select count(*) filter (where coalesce(m.data->>'category', 'regular') in ('regular', 'professional'))::int as owing,
+        count(*) filter (where exists (select 1 from dues_charges d where d.member_id = m.id and d.period = ${period}))::int as paid
+      from members m
+      where m.status = 'verified'
+        and (${a.state}::text is null or m.data->>'state' = ${a.state})
+        and (${a.lga}::text is null or m.data->>'lga' = ${a.lga})
+        and (${a.wardCode}::text is null or m.data->>'wardCode' = ${a.wardCode})
+        and (${a.puCode}::text is null or m.data->>'pollingUnitCode' = ${a.puCode})`,
   ]);
 
   const page = statement.slice(0, 30);
+  const owing = collection?.owing ?? 0;
+  const paid = collection?.paid ?? 0;
   return reply({
-    level: t.level,
-    name: t.level === "national" ? "National HQ" : areaLabel(leader),
-    sharePercent: SPLIT_BP[t.level] / 100,
+    level: t ? t.level : "pu",
+    name: t?.level === "national" ? "National HQ" : areaLabel(leader),
+    // A polling unit has no treasury: no balance and no share, just what its members paid.
+    hasTreasury: Boolean(t),
+    sharePercent: t ? SPLIT_BP[t.level] / 100 : null,
     split: Object.fromEntries(Object.entries(SPLIT_BP).map(([k, v]) => [k, v / 100])),
-    balance: Number(balance?.balance_kobo ?? 0) / 100,
+    balance: t ? Number(balance?.balance_kobo ?? 0) / 100 : null,
     updatedAt: balance?.updated_at ? new Date(balance.updated_at).toISOString() : null,
-    months: months.map((m) => ({ period: m.period, label: periodLabel(m.period), amount: Number(m.kobo ?? 0) / 100, payers: m.payers })),
+    period,
+    periodLabel: periodLabel(period),
+    collection: { owing, paid, unpaid: Math.max(0, owing - paid), rate: owing ? Math.round((paid / owing) * 100) : null },
+    months: months.map((m) => ({ period: m.period, label: periodLabel(m.period), amount: Number(m.kobo ?? 0) / 100, dues: Number(m.dues ?? 0) / 100, payers: m.payers })),
     statement: page.map((r) => ({
       id: String(r.id),
       period: r.period,
@@ -54,4 +81,4 @@ export const GET = withLeader(async (request, _member, leader) => {
     })),
     next: statement.length > 30 ? String(page[page.length - 1].id) : null,
   });
-});
+}, "treasury");

@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { notify } from "@/lib/feed";
 import { isId, withLeader } from "@/lib/lead-api";
 import { logLeader, RANKS } from "@/lib/leaders";
-import { canRun, closeAttendance, isInvited, meetingView, recordingReady, selectMeetings } from "@/lib/meetings";
+import { canRun, closeAttendance, isInvited, meetingInvitees, meetingView, recordingReady, selectMeetings } from "@/lib/meetings";
 import { callsReady } from "@/lib/calls";
 import { endRoom, muteAll, muteOne, removeFromRoom, startRecording, stopRecording } from "@/lib/meeting-room";
 import { checkMeeting } from "@/lib/meeting-form";
@@ -56,21 +56,36 @@ export const GET = withLeader(async (_request, member, leader, context) => {
  *   { action: "undo-checkin", memberId }
  *   { action: "mute" | "remove" | "readmit", memberId }   the room's host controls
  *   { action: "mute-all" | "end-room" }
+ *   { action: "minutes", text }                   the record of what was said and agreed
  */
 export const POST = withLeader(async (request, member, leader, context) => {
   const { id } = await context.params;
   const row = await load(id, member, leader);
   if (!row) return fail(404, "That meeting couldn't be found.");
-  if (!canRun(leader, row)) return fail(403, "Only whoever called this meeting, or a leader above them, can manage it.");
+  if (!canRun(leader, row)) return fail(403, "Only whoever called this meeting, or its Coordinator or Secretary, can manage it.");
   const body = await readJson(request);
 
-  if (body?.action === "cancel") {
+  if (body?.action === "minutes") {
+    if (row.cancelled_at) return fail(409, "This meeting was cancelled.");
+    if (new Date(row.starts_at).getTime() > Date.now()) return fail(422, "Minutes are kept once the meeting has started.");
+    const words = text(body.text, 20000);
+    if (words.length < 10) return fail(422, "Write down what was discussed and agreed.", { errors: { text: "A few lines at least." } });
+    const first = !row.minutes_text;
+    await db()`update meetings set minutes_text = ${words}, minutes_by = ${member.id}, minutes_at = now() where id = ${row.id}`;
+    await logLeader(member.id, "meeting.minutes", null, { meeting: String(row.id) });
+    if (first) {
+      // Those who came are told the minutes are ready to read.
+      const came = await db()`select member_id from meeting_rsvps where meeting_id = ${row.id}
+        and (first_joined_at is not null or checked_in_at is not null) and member_id <> ${member.id}`;
+      for (const c of came) await notify(c.member_id, { type: "system", actor: member, body: `The minutes of ${row.title} are ready.`, target: `meeting:${row.id}` });
+    }
+  } else if (body?.action === "cancel") {
     if (row.cancelled_at) return fail(409, "This meeting was already cancelled.");
     const reason = text(body.reason, 200);
     await db()`update meetings set cancelled_at = now() where id = ${row.id}`;
-    const going = await db()`select member_id from meeting_rsvps where meeting_id = ${row.id} and answer in ('yes', 'maybe')`;
-    for (const g of going) {
-      await notify(g.member_id, { type: "system", actor: member, body: `Cancelled: ${row.title}.${reason ? ` ${reason}` : ""}`, target: `meeting:${row.id}` });
+    // Everyone invited to a meeting (leaders), or who said they'd come to a gathering.
+    for (const id of await meetingInvitees(row, { except: member.id })) {
+      await notify(id, { type: "system", actor: member, body: `Cancelled: ${row.title}.${reason ? ` ${reason}` : ""}`, target: `meeting:${row.id}` });
     }
     await logLeader(member.id, "meeting.cancel", null, { meeting: String(row.id), reason });
   } else if (body?.action === "record-start") {
@@ -157,7 +172,7 @@ export const PATCH = withLeader(async (request, member, leader, context) => {
   const { id } = await context.params;
   const row = await load(id, member, leader);
   if (!row) return fail(404, "That meeting couldn't be found.");
-  if (!canRun(leader, row)) return fail(403, "Only whoever called this meeting, or a leader above them, can change it.");
+  if (!canRun(leader, row)) return fail(403, "Only whoever called this meeting, or its Coordinator or Secretary, can change it.");
   if (row.cancelled_at) return fail(409, "This meeting was cancelled.");
   if (row.room_started_at && !row.room_ended_at && row.mode === "room" && row.recording_status === "recording") return fail(409, "Stop the recording before changing the meeting.");
   const body = await readJson(request);
@@ -165,15 +180,18 @@ export const PATCH = withLeader(async (request, member, leader, context) => {
   const checked = checkMeeting(body);
   if (checked.errors) return fail(422, "Please check the highlighted fields.", { errors: checked.errors });
   const m = checked.meeting;
+  if (row.room_started_at && m.mode !== "room" && row.mode === "room") return fail(409, "This meeting has already started in the app.");
+  const moved = new Date(row.starts_at).getTime() !== m.startsAt.getTime() || row.mode !== m.mode || row.location !== m.location || row.link !== m.link;
   await db()`update meetings set title = ${m.title}, details = ${m.details}, starts_at = ${m.startsAt.toISOString()}, minutes = ${m.minutes},
-      mode = ${m.mode}, location = ${m.location}, link = ${m.link}, updated_at = now()
+      mode = ${m.mode}, location = ${m.location}, link = ${m.link}, updated_at = now(),
+      rescheduled_at = case when ${moved} then now() else rescheduled_at end,
+      -- A new time is a new reminder.
+      reminded_at = case when ${new Date(row.starts_at).getTime() !== m.startsAt.getTime()} then null else reminded_at end
     where id = ${row.id}`;
-  const moved = new Date(row.starts_at).getTime() !== m.startsAt.getTime() || row.mode !== m.mode || row.location !== m.location;
   if (moved) {
     const when = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" }).format(m.startsAt);
     const where = m.mode === "room" ? "in the Valiant app" : m.mode === "online" ? "online" : `at ${m.location}`;
-    const told = await db()`select member_id from meeting_rsvps where meeting_id = ${row.id} and answer in ('yes', 'maybe') and member_id <> ${member.id}`;
-    for (const t of told) await notify(t.member_id, { type: "system", actor: member, body: `Changed: ${m.title} is now ${when}, ${where}.`, target: `meeting:${row.id}` });
+    for (const t of await meetingInvitees(row, { except: member.id })) await notify(t, { type: "system", actor: member, body: `Changed: ${m.title} is now ${when}, ${where}.`, target: `meeting:${row.id}` });
   }
   await logLeader(member.id, "meeting.update", null, { meeting: String(row.id), moved });
   const fresh = await load(row.id, member, leader);

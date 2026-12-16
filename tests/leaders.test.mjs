@@ -69,22 +69,25 @@ const pending = await makeMember('Pending Person', wardA, 'pending');
 const outsider = await makeMember('Lagos Member', lagos);
 const plain = await makeMember('Plain Member', wardA);
 
-// Chinedu is made National Admin from the command line (as scripts/appoint-leader.mjs does).
+// Chinedu is made National Coordinator from the command line (as scripts/appoint-leader.mjs does).
 await sql`insert into leaders (member_id, level, place_key) values (${chinedu.id}, 'national', 'NG')`;
 
 test('profile carries the leader seat; plain members have none', async () => {
   const a = await json(await me(call(chinedu)));
-  assert.equal(a.body.leader.title, 'National Admin');
-  assert.deepEqual(a.body.leader.appoints, ['state']);
+  assert.equal(a.body.leader.title, 'National Coordinator');
+  assert.equal(a.body.leader.role, 'coordinator');
+  assert.deepEqual(a.body.leader.appoints, ['national', 'state', 'lga', 'ward', 'pu']);
+  assert.deepEqual(a.body.leader.seats[0], { level: 'national', roles: ['secretary', 'finance'] });
+  assert.ok(a.body.leader.can.includes('appoint'));
   const b = await json(await me(call(plain)));
   assert.equal(b.body.leader, null);
   const c = await json(await overview(call(plain)));
   assert.equal(c.status, 403);
 });
 
-test('the chain of appointments: national → state → LGA → ward, each only one step down', async () => {
-  // National can't skip straight to an LGA.
-  let r = await json(await appoint(call(chinedu, { method: 'POST', body: { memberId: lanre.id, level: 'lga', state: 'Ekiti', lga: 'Ado Ekiti' } })));
+test('the chain of appointments: each Coordinator appoints anyone below them, inside their area', async () => {
+  // The National Coordinator can't make a second National Coordinator.
+  let r = await json(await appoint(call(chinedu, { method: 'POST', body: { memberId: lanre.id, level: 'national' } })));
   assert.equal(r.status, 403);
   // State seat: appointee must live in that state.
   r = await json(await appoint(call(chinedu, { method: 'POST', body: { memberId: outsider.id, level: 'state', state: 'Ekiti' } })));
@@ -100,10 +103,14 @@ test('the chain of appointments: national → state → LGA → ward, each only 
   assert.equal(r.status, 403);
   r = await json(await appoint(call(sola, { method: 'POST', body: { memberId: lanre.id, level: 'lga', state: 'Ekiti', lga: 'Ado Ekiti' } })));
   assert.equal(r.status, 201, JSON.stringify(r.body));
-  r = await json(await appoint(call(sola, { method: 'POST', body: { memberId: wale.id, level: 'ward', state: 'Ekiti', lga: 'Ado Ekiti', wardCode: 'EKI-001-01' } })));
-  assert.equal(r.status, 403, 'a State Coordinator does not appoint Ward Captains');
+  // A State Coordinator may fill a ward seat in their state too (here refused only because the member isn't verified).
+  r = await json(await appoint(call(sola, { method: 'POST', body: { memberId: pending.id, level: 'ward', state: 'Ekiti', lga: 'Ado Ekiti', wardCode: 'EKI-001-01' } })));
+  assert.equal(r.status, 422);
+  // A State Coordinator can't make another State Coordinator.
+  r = await json(await appoint(call(sola, { method: 'POST', body: { memberId: wale.id, level: 'state', state: 'Ekiti' } })));
+  assert.equal(r.status, 403);
 
-  // LGA coordinator appoints a ward captain; pending members can't be appointed.
+  // LGA coordinator appoints a Ward Coordinator; pending members can't be appointed.
   r = await json(await appoint(call(lanre, { method: 'POST', body: { memberId: pending.id, level: 'ward', state: 'Ekiti', lga: 'Ado Ekiti', wardCode: 'EKI-001-01' } })));
   assert.equal(r.status, 422);
   const cands = await json(await candidates(call(lanre, { url: 'http://localhost/x?level=ward&state=Ekiti&lga=Ado%20Ekiti&wardCode=EKI-001-01' })));
@@ -111,11 +118,11 @@ test('the chain of appointments: national → state → LGA → ward, each only 
   r = await json(await appoint(call(lanre, { method: 'POST', body: { memberId: wale.id, level: 'ward', state: 'Ekiti', lga: 'Ado Ekiti', wardCode: 'EKI-001-01' } })));
   assert.equal(r.status, 201, JSON.stringify(r.body));
   const w = await json(await me(call(wale)));
-  assert.equal(w.body.leader.title, 'Ward Captain');
+  assert.equal(w.body.leader.title, 'Ward Coordinator');
   assert.equal(w.body.communities.find((c) => c.level === 'lga').coordinator.name, 'Lanre Ado');
 });
 
-test('jurisdiction: a ward captain sees only their ward; chapters never go above a seat', async () => {
+test('jurisdiction: a Ward Coordinator sees only their ward; chapters never go above a seat', async () => {
   const mine = await json(await roster(call(wale)));
   assert.ok(mine.body.members.every((m) => m.place.wardCode === 'EKI-001-01'));
   assert.equal(mine.body.total, 3);
@@ -126,7 +133,7 @@ test('jurisdiction: a ward captain sees only their ward; chapters never go above
 
   const top = await json(await chapters(call(wale, { url: 'http://localhost/x?state=Lagos' })));
   assert.equal(top.status, 200);
-  assert.equal(top.body.childLevel, 'pu', 'a Ward Captain is pinned to their own ward');
+  assert.equal(top.body.childLevel, 'pu', 'a Ward Coordinator is pinned to their own ward');
   const lgas = await json(await chapters(call(sola)));
   assert.equal(lgas.body.childLevel, 'lga');
   const ado = lgas.body.seats.find((s) => s.place.lga === 'Ado Ekiti');
@@ -153,7 +160,7 @@ test('verification, export, and moving while holding a seat', async () => {
 test('field reports reach the area feed; moderation stays inside the area', async () => {
   const d = await json(await dispatch(call(wale, { method: 'POST', body: { body: 'Visited three polling units and registered nine new Valiants.' } })));
   assert.equal(d.status, 201);
-  assert.match(d.body.post.dispatch, /^Ward Captain/);
+  assert.match(d.body.post.dispatch, /^Ward Coordinator/);
   const seen = await json(await feed(call(plain)));
   assert.ok(seen.body.posts.some((p) => p.id === d.body.post.id));
   const notSeen = await json(await feed(call(outsider)));
@@ -210,7 +217,7 @@ test('meetings invite the leaders below; gatherings invite members; check-in', a
 
 test('leader directory, activity log and alerts to the right leaders', async () => {
   const nat = await json(await directory(call(chinedu)));
-  assert.deepEqual(nat.body.leaders.map((l) => l.title), ['State Coordinator', 'LGA Coordinator', 'Ward Captain']);
+  assert.deepEqual(nat.body.leaders.map((l) => l.title), ['State Coordinator', 'LGA Coordinator', 'Ward Coordinator']);
   assert.equal(nat.body.leaders[0].canRemove, true);
   const lga = await json(await directory(call(lanre)));
   assert.deepEqual(lga.body.leaders.map((l) => l.name), ['Wale Idofin']);
@@ -219,10 +226,10 @@ test('leader directory, activity log and alerts to the right leaders', async () 
   const log = await json(await activity(call(sola)));
   const lines = log.body.items.map((i) => `${i.actor} ${i.text}`);
   assert.ok(lines.includes('Sola Ekiti appointed Lanre Ado as LGA Coordinator'), lines.join(' | '));
-  assert.ok(lines.includes('Lanre Ado appointed Wale Idofin as Ward Captain'));
+  assert.ok(lines.includes('Lanre Ado appointed Wale Idofin as Ward Coordinator'));
   assert.ok(!lines.some((l) => l.startsWith('Chinedu')), 'a State Coordinator does not see national actions');
 
-  // A report about a ward member alerts its Ward Captain and LGA Coordinator, not the State Coordinator.
+  // A report about a ward member alerts its Ward Coordinator and LGA Coordinator, not the State Coordinator.
   const before = await sql`select member_id from notifications where type = 'lead'`;
   assert.equal((await reportMember(call(outsider, { method: 'POST', body: { reason: 'spam' } }), ctx(plain.id))).status, 201);
   const after_ = await sql`select member_id from notifications where type = 'lead'`;
@@ -239,7 +246,7 @@ test('video meetings: join, transcript, attendance report, reschedule, recording
   assert.equal(made.body.meeting.room.open, true);
   assert.equal(made.body.meeting.location, 'Valiant video meeting');
 
-  // A plain member isn't invited to a leaders' meeting; the Ward Captain is.
+  // A plain member isn't invited to a leaders' meeting; the Ward Coordinator is.
   assert.equal((await room(call(plain, { method: 'POST', body: { action: 'join' } }), ctx(id))).status, 404);
   const joined = await json(await room(call(wale, { method: 'POST', body: { action: 'join' } }), ctx(id)));
   assert.equal(joined.status, 200, JSON.stringify(joined.body));
@@ -276,7 +283,7 @@ test('video meetings: join, transcript, attendance report, reschedule, recording
   assert.equal(moved.status, 200, JSON.stringify(moved.body));
   assert.equal(moved.body.meeting.room.open, false);
   const [told] = await sql`select body from notifications where member_id = ${wale.id} and body like 'Changed:%'`;
-  assert.ok(told, 'whoever said yes is told about the new time');
+  assert.ok(told, 'the invited leaders are told about the new time');
   assert.equal((await editMeeting(call(wale, { method: 'PATCH', body: { title: 'x', startsAt: later, minutes: 60, mode: 'room' } }), ctx(id))).status, 403);
 });
 

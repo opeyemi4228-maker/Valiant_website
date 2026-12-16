@@ -21,6 +21,7 @@ for (const [key, why] of [
   ['PREMBLY_SECRET_KEY', 'NINs are accepted without being checked with NIMC'],
   ['CRON_SECRET', 'monthly dues are not taken on the 28th and missed payment webhooks are never reconciled'],
   ['ABLY_API_KEY', 'chats fall back to polling every few seconds'],
+  ['FIREBASE_SERVICE_ACCOUNT', 'calls do not ring Android phones whose app is closed'],
   ['RESEND_API_KEY', 'members who sign up with an email get no confirmation link'],
   ['APPLE_TEAM_ID', 'invite links will not open the iPhone app'],
   ['ANDROID_CERT_SHA256', 'invite links will not open the Android app'],

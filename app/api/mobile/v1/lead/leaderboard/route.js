@@ -18,7 +18,7 @@ export const GET = withLeader(async (request, _member, leader) => {
     from members m join members r on r.data->>'referredBy' = m.reference
     where (${a.state}::text is null or m.data->>'state' = ${a.state})
       and (${a.lga}::text is null or m.data->>'lga' = ${a.lga})
-      and (${a.wardCode}::text is null or m.data->>'wardCode' = ${a.wardCode})
+      and (${a.wardCode}::text is null or m.data->>'wardCode' = ${a.wardCode}) and (${a.puCode}::text is null or m.data->>'pollingUnitCode' = ${a.puCode})
       and (${month}::boolean = false or r.received_at >= date_trunc('month', now()))
     group by m.id
     order by recruited desc, verified desc, m.id
@@ -28,7 +28,7 @@ export const GET = withLeader(async (request, _member, leader) => {
     from members m join members r on r.data->>'referredBy' = m.reference
     where (${a.state}::text is null or m.data->>'state' = ${a.state})
       and (${a.lga}::text is null or m.data->>'lga' = ${a.lga})
-      and (${a.wardCode}::text is null or m.data->>'wardCode' = ${a.wardCode})
+      and (${a.wardCode}::text is null or m.data->>'wardCode' = ${a.wardCode}) and (${a.puCode}::text is null or m.data->>'pollingUnitCode' = ${a.puCode})
       and (${month}::boolean = false or r.received_at >= date_trunc('month', now()))`;
   return reply({
     period: month ? "month" : "all",
@@ -44,4 +44,4 @@ export const GET = withLeader(async (request, _member, leader) => {
       month: r.month,
     })),
   });
-});
+}, "leaderboard");

@@ -1,8 +1,9 @@
+import { pushAnswered } from "@/lib/call-push";
 import { threadFor } from "@/lib/chat";
-import { callsReady, callView, finish, joinPass, peopleIn, sweep } from "@/lib/calls";
+import { callsReady, callView, finish, joinPass, peopleIn, settle } from "@/lib/calls";
 import { db } from "@/lib/db";
 import { fail, reply, withMember } from "@/lib/mobile-api";
-import { readJson } from "@/lib/submissions";
+import { readJson, text } from "@/lib/submissions";
 
 const isId = (v) => /^[0-9a-f-]{36}$/i.test(v);
 
@@ -19,8 +20,9 @@ async function load(member, id) {
 /** GET /calls/:id: where a call stands: ringing, live, or how it ended. The caller's phone watches this. */
 export const GET = withMember(async (_request, member, context) => {
   const { id } = await context.params;
-  await sweep();
-  const found = await load(member, id);
+  let found = await load(member, id);
+  // Only this call is checked: the caller's phone learns it was missed right away.
+  if (found && (await settle(found.c))) found = await load(member, id);
   if (!found) return fail(404, "This call has ended.");
   return reply({ call: callView(found.c, member.id) });
 });
@@ -48,6 +50,9 @@ export const POST = withMember(async (request, member, context) => {
       const [u] = await db()`update calls set status = 'live', answered_at = now() where id = ${c.id} and status = 'ringing' returning *`;
       if (!u) return fail(410, "This call has ended.");
       call = { ...u, starter_name: c.starter_name };
+      // Their other phones stop ringing. This one is named so its own call isn't ended.
+      const device = text(body.device, 120);
+      if (device) pushAnswered(member.id, c.id, device);
     }
     return reply({ call: callView(call, member.id), ...(await joinPass(call, member)) });
   }

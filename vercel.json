@@ -1,9 +1,28 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["lhr1"],
+  "regions": [
+    "lhr1"
+  ],
   "crons": [
-    { "path": "/api/cron/dues", "schedule": "*/15 * 28 * *" },
-    { "path": "/api/cron/dues", "schedule": "0 */2 29 * *" },
-    { "path": "/api/cron/payments", "schedule": "*/30 * * * *" }
+    {
+      "path": "/api/cron/dues",
+      "schedule": "*/15 * 28 * *"
+    },
+    {
+      "path": "/api/cron/dues",
+      "schedule": "0 */2 29 * *"
+    },
+    {
+      "path": "/api/cron/payments",
+      "schedule": "*/30 * * * *"
+    },
+    {
+      "path": "/api/cron/meetings",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/stats",
+      "schedule": "*/5 * * * *"
+    }
   ]
 }

@@ -212,6 +212,11 @@ function Drawer({ member: m, canReview, onClose, onChange }) {
             <Detail label="Phone">{m.phone}</Detail>
             {m.email && <Detail label="Email">{m.email}</Detail>}
             <Detail label="Age">{m.age}</Detail>
+            {m.dateOfBirth && (
+              <Detail label="Date of birth">
+                {new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(m.dateOfBirth))}
+              </Detail>
+            )}
             <Detail label="Occupation">{m.occupation}</Detail>
             <Detail label="State">{m.state}</Detail>
             <Detail label="LGA">{m.lga}</Detail>

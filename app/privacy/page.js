@@ -17,7 +17,7 @@ const sections = [
     "What we collect",
     [
       [
-        "Your name, phone number, occupation and, if you give it, your age.",
+        "Your name, phone number, occupation, and your date of birth (if you register with your details) or your age (if you register with your NIN, worked out from the NIN record).",
         "Your home placement: state, local government area, ward and polling unit, chosen from INEC's register.",
         "Your National Identification Number (NIN), if you register with it. We never store the NIN itself: we keep a one-way keyed fingerprint, used only to stop the same NIN registering twice, and its last four digits so a coordinator can confirm you on the phone. With your agreement we look it up with the National Identity Management Commission (NIMC) through Prembly. If the phone number you give is the one linked to your NIN, we show you the name, age, occupation and home state and LGA that come back so you don't have to type them. We keep your name, your age, the result, when it was checked and whatever you then submit. Your photo, home address and next of kin are never read or kept.",
         "If you open a wallet account number: your NIN, which we pass to Monnify, our payment provider, and do not store. We keep when you agreed and your account numbers. We never ask for your Bank Verification Number (BVN).",

@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
-import { leadershipOf, TITLES } from "@/lib/leaders";
-import { canRun, isInvited, meetingView, selectMeetings } from "@/lib/meetings";
+import { leadershipOf, titleOf } from "@/lib/leaders";
+import { canRun, isInvited, meetingArea, meetingView, selectMeetings } from "@/lib/meetings";
 import { fail, reply, withMember } from "@/lib/mobile-api";
 
 /**
@@ -23,16 +23,16 @@ export const GET = withMember(async (_request, member, context) => {
   }
 
   // How many were invited: leaders inside the area for a meeting, members there for a gathering.
-  const a = { state: row.state, lga: row.lga, wardCode: row.ward_code };
+  const a = meetingArea(row);
   const [[invited], people, transcript] = await Promise.all([
     row.kind === "meeting"
-      ? db()`select count(*)::int as n from leaders l where l.ended_at is null and l.member_id <> ${row.created_by}
+      ? db()`select count(*)::int as n from leaders l where l.ended_at is null and l.level <> 'super' and l.member_id <> ${row.created_by}
           and (${a.state}::text is null or l.state = ${a.state}) and (${a.lga}::text is null or l.lga = ${a.lga})
-          and (${a.wardCode}::text is null or l.ward_code = ${a.wardCode})`
+          and (${a.wardCode}::text is null or l.ward_code = ${a.wardCode}) and (${a.puCode}::text is null or l.pu_code = ${a.puCode})`
       : db()`select count(*)::int as n from members m
           where (${a.state}::text is null or m.data->>'state' = ${a.state}) and (${a.lga}::text is null or m.data->>'lga' = ${a.lga})
-            and (${a.wardCode}::text is null or m.data->>'wardCode' = ${a.wardCode})`,
-    db()`select r.*, m.reference, m.phone, m.data->>'name' as name, m.data->>'ward' as ward, m.data->>'lga' as lga, l.level as leader_level,
+            and (${a.wardCode}::text is null or m.data->>'wardCode' = ${a.wardCode}) and (${a.puCode}::text is null or m.data->>'pollingUnitCode' = ${a.puCode})`,
+    db()`select r.*, m.reference, m.phone, m.data->>'name' as name, m.data->>'ward' as ward, m.data->>'lga' as lga, l.level as leader_level, l.role as leader_role,
         r.seconds + case when r.joined_at is not null and r.left_at is null then greatest(0, extract(epoch from (now() - r.joined_at))::int) else 0 end as total_seconds
       from meeting_rsvps r join members m on m.id = r.member_id
       left join leaders l on l.member_id = m.id and l.ended_at is null
@@ -62,7 +62,7 @@ export const GET = withMember(async (_request, member, context) => {
       reference: p.reference,
       phone: host ? p.phone : null,
       place: [p.ward && `${p.ward} Ward`, p.lga].filter(Boolean).join(", "),
-      role: p.leader_level ? TITLES[p.leader_level] : null,
+      role: p.leader_level ? titleOf(p.leader_level, p.leader_role) : null,
       answer: p.answer,
       joinedAt: p.first_joined_at ? new Date(p.first_joined_at).toISOString() : null,
       leftAt: p.left_at ? new Date(p.left_at).toISOString() : null,
