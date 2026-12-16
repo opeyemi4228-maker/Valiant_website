@@ -99,3 +99,12 @@ test('config lets the server stretch every poll and is cached by the CDN', async
   assert.equal((await config().json()).polling.scale, 10);
   delete process.env.POLL_SCALE;
 });
+
+test('counts are taken live when the stats cron has stopped running', async () => {
+  await refreshPlaceStats();
+  const before = (await communitiesFor(a)).nation;
+  await join(6);
+  assert.equal((await communitiesFor(a)).nation, before, 'fresh stats are used');
+  await sql`update place_stats set updated_at = now() - interval '2 hours' where level = 'run'`;
+  assert.equal((await communitiesFor(a)).nation, before + 1, 'stale stats fall back to a live count');
+});
