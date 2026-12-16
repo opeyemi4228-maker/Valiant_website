@@ -82,7 +82,7 @@ export default function StoreBadges({ tone = "dark", className, note = true }) {
       </div>
       {note && direct && (
         <p className={clsx("mt-4 max-w-md text-sm", tone === "dark" ? "text-stone" : "text-white/60")}>
-          On Android, tap Install on the page that opens. If your phone asks, allow installs from your browser. On iPhone, the App Store version is coming soon.
+          On Android, the app downloads straight away (about 170 MB, so Wi-Fi helps). Open the file and tap Install; if your phone asks, allow installs from your browser. On iPhone, the App Store version is coming soon.
         </p>
       )}
       {note && !live.length && (
